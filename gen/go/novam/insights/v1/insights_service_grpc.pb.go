@@ -19,15 +19,26 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InsightsService_GetFinanceSummary_FullMethodName = "/novam.insights.v1.InsightsService/GetFinanceSummary"
-	InsightsService_Measure_FullMethodName           = "/novam.insights.v1.InsightsService/Measure"
-	InsightsService_GetGoalStandings_FullMethodName  = "/novam.insights.v1.InsightsService/GetGoalStandings"
-	InsightsService_GetSalesSummary_FullMethodName   = "/novam.insights.v1.InsightsService/GetSalesSummary"
-	InsightsService_GetTipsSummary_FullMethodName    = "/novam.insights.v1.InsightsService/GetTipsSummary"
-	InsightsService_GetChart_FullMethodName          = "/novam.insights.v1.InsightsService/GetChart"
-	InsightsService_ComputeReport_FullMethodName     = "/novam.insights.v1.InsightsService/ComputeReport"
-	InsightsService_RenderReport_FullMethodName      = "/novam.insights.v1.InsightsService/RenderReport"
-	InsightsService_ListOpenTimes_FullMethodName     = "/novam.insights.v1.InsightsService/ListOpenTimes"
+	InsightsService_GetFinanceSummary_FullMethodName    = "/novam.insights.v1.InsightsService/GetFinanceSummary"
+	InsightsService_Measure_FullMethodName              = "/novam.insights.v1.InsightsService/Measure"
+	InsightsService_GetGoalStandings_FullMethodName     = "/novam.insights.v1.InsightsService/GetGoalStandings"
+	InsightsService_BackfillGoalTrend_FullMethodName    = "/novam.insights.v1.InsightsService/BackfillGoalTrend"
+	InsightsService_GetSalesSummary_FullMethodName      = "/novam.insights.v1.InsightsService/GetSalesSummary"
+	InsightsService_GetTipsSummary_FullMethodName       = "/novam.insights.v1.InsightsService/GetTipsSummary"
+	InsightsService_GetChart_FullMethodName             = "/novam.insights.v1.InsightsService/GetChart"
+	InsightsService_ComputeReport_FullMethodName        = "/novam.insights.v1.InsightsService/ComputeReport"
+	InsightsService_RenderReport_FullMethodName         = "/novam.insights.v1.InsightsService/RenderReport"
+	InsightsService_ListOpenTimes_FullMethodName        = "/novam.insights.v1.InsightsService/ListOpenTimes"
+	InsightsService_Get1099Season_FullMethodName        = "/novam.insights.v1.InsightsService/Get1099Season"
+	InsightsService_BuildTaxPackage_FullMethodName      = "/novam.insights.v1.InsightsService/BuildTaxPackage"
+	InsightsService_GetLedger_FullMethodName            = "/novam.insights.v1.InsightsService/GetLedger"
+	InsightsService_GetBankFeed_FullMethodName          = "/novam.insights.v1.InsightsService/GetBankFeed"
+	InsightsService_GetMoneyOverview_FullMethodName     = "/novam.insights.v1.InsightsService/GetMoneyOverview"
+	InsightsService_GetQuarterlyTaxes_FullMethodName    = "/novam.insights.v1.InsightsService/GetQuarterlyTaxes"
+	InsightsService_GetHelper1099S_FullMethodName       = "/novam.insights.v1.InsightsService/GetHelper1099s"
+	InsightsService_GetPaycheck_FullMethodName          = "/novam.insights.v1.InsightsService/GetPaycheck"
+	InsightsService_GetSpendingSummary_FullMethodName   = "/novam.insights.v1.InsightsService/GetSpendingSummary"
+	InsightsService_GetSpendingQuestions_FullMethodName = "/novam.insights.v1.InsightsService/GetSpendingQuestions"
 )
 
 // InsightsServiceClient is the client API for InsightsService service.
@@ -45,6 +56,9 @@ type InsightsServiceClient interface {
 	Measure(ctx context.Context, in *MeasureRequest, opts ...grpc.CallOption) (*MeasureResponse, error)
 	// Where goals stand: value so far, pace, likely landing and the gap per week.
 	GetGoalStandings(ctx context.Context, in *GetGoalStandingsRequest, opts ...grpc.CallOption) (*GetGoalStandingsResponse, error)
+	// Fills a new goal's trend from the days before it was set (every day of a short goal, then weekly, then monthly,
+	// up to today), keeping points already saved.
+	BackfillGoalTrend(ctx context.Context, in *BackfillGoalTrendRequest, opts ...grpc.CallOption) (*BackfillGoalTrendResponse, error)
 	// Sales over a period, from billed to kept.
 	GetSalesSummary(ctx context.Context, in *GetSalesSummaryRequest, opts ...grpc.CallOption) (*GetSalesSummaryResponse, error)
 	// Tips over a period, by method, team member and service.
@@ -59,6 +73,28 @@ type InsightsServiceClient interface {
 	// bookings is working and free, leaving out visits, time off, busy calendars and times held or being confirmed.
 	// The Reception agent, booking steps and novam-data's booking pages all offer these.
 	ListOpenTimes(ctx context.Context, in *ListOpenTimesRequest, opts ...grpc.CallOption) (*ListOpenTimesResponse, error)
+	// A tax year's 1099-NEC season: what each helper was paid, the part a 1099-NEC reports, and where their form stands.
+	Get1099Season(ctx context.Context, in *Get1099SeasonRequest, opts ...grpc.CallOption) (*Get1099SeasonResponse, error)
+	// The accountant's .zip for a tax year: summary.pdf and a CSV per part.
+	BuildTaxPackage(ctx context.Context, in *BuildTaxPackageRequest, opts ...grpc.CallOption) (*BuildTaxPackageResponse, error)
+	// Money › Accounting's ledger for a tax year: money in, money out, profit, the year's lines newest first, and the
+	// bank lines still to sort when asked.
+	GetLedger(ctx context.Context, in *GetLedgerRequest, opts ...grpc.CallOption) (*GetLedgerResponse, error)
+	// Banking's feed for one account and year: each line with what Novam filed it as, and how far the year is sorted.
+	GetBankFeed(ctx context.Context, in *GetBankFeedRequest, opts ...grpc.CallOption) (*GetBankFeedResponse, error)
+	// Money's overview: this week's and the last four weeks' money in, what clients owe with the three longest overdue,
+	// and with include_taxes the tax set-aside and next quarterly payment. novam-data adds the payouts and what Novam does.
+	GetMoneyOverview(ctx context.Context, in *GetMoneyOverviewRequest, opts ...grpc.CallOption) (*GetMoneyOverviewResponse, error)
+	// A tax year's four quarterly estimated-tax payments and the next one still to make.
+	GetQuarterlyTaxes(ctx context.Context, in *GetQuarterlyTaxesRequest, opts ...grpc.CallOption) (*GetQuarterlyTaxesResponse, error)
+	// A tax year's 1099-NEC list: every helper, what they were paid, the threshold, their W-9 and the form.
+	GetHelper1099S(ctx context.Context, in *GetHelper1099SRequest, opts ...grpc.CallOption) (*GetHelper1099SResponse, error)
+	// The Paycheck planner: the weekly amount to pay yourself, why, its history and the owner's plan. It moves nothing.
+	GetPaycheck(ctx context.Context, in *GetPaycheckRequest, opts ...grpc.CallOption) (*GetPaycheckResponse, error)
+	// A month's business spending by category, and how much Novam sorted versus asked about.
+	GetSpendingSummary(ctx context.Context, in *GetSpendingSummaryRequest, opts ...grpc.CallOption) (*GetSpendingSummaryResponse, error)
+	// The bank lines of the last year Novam isn't sure about, newest first (at most 100).
+	GetSpendingQuestions(ctx context.Context, in *GetSpendingQuestionsRequest, opts ...grpc.CallOption) (*GetSpendingQuestionsResponse, error)
 }
 
 type insightsServiceClient struct {
@@ -93,6 +129,16 @@ func (c *insightsServiceClient) GetGoalStandings(ctx context.Context, in *GetGoa
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetGoalStandingsResponse)
 	err := c.cc.Invoke(ctx, InsightsService_GetGoalStandings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) BackfillGoalTrend(ctx context.Context, in *BackfillGoalTrendRequest, opts ...grpc.CallOption) (*BackfillGoalTrendResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BackfillGoalTrendResponse)
+	err := c.cc.Invoke(ctx, InsightsService_BackfillGoalTrend_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -159,6 +205,106 @@ func (c *insightsServiceClient) ListOpenTimes(ctx context.Context, in *ListOpenT
 	return out, nil
 }
 
+func (c *insightsServiceClient) Get1099Season(ctx context.Context, in *Get1099SeasonRequest, opts ...grpc.CallOption) (*Get1099SeasonResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Get1099SeasonResponse)
+	err := c.cc.Invoke(ctx, InsightsService_Get1099Season_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) BuildTaxPackage(ctx context.Context, in *BuildTaxPackageRequest, opts ...grpc.CallOption) (*BuildTaxPackageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BuildTaxPackageResponse)
+	err := c.cc.Invoke(ctx, InsightsService_BuildTaxPackage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetLedger(ctx context.Context, in *GetLedgerRequest, opts ...grpc.CallOption) (*GetLedgerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetLedgerResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetLedger_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetBankFeed(ctx context.Context, in *GetBankFeedRequest, opts ...grpc.CallOption) (*GetBankFeedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBankFeedResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetBankFeed_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetMoneyOverview(ctx context.Context, in *GetMoneyOverviewRequest, opts ...grpc.CallOption) (*GetMoneyOverviewResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMoneyOverviewResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetMoneyOverview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetQuarterlyTaxes(ctx context.Context, in *GetQuarterlyTaxesRequest, opts ...grpc.CallOption) (*GetQuarterlyTaxesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetQuarterlyTaxesResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetQuarterlyTaxes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetHelper1099S(ctx context.Context, in *GetHelper1099SRequest, opts ...grpc.CallOption) (*GetHelper1099SResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetHelper1099SResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetHelper1099S_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetPaycheck(ctx context.Context, in *GetPaycheckRequest, opts ...grpc.CallOption) (*GetPaycheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPaycheckResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetPaycheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetSpendingSummary(ctx context.Context, in *GetSpendingSummaryRequest, opts ...grpc.CallOption) (*GetSpendingSummaryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSpendingSummaryResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetSpendingSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *insightsServiceClient) GetSpendingQuestions(ctx context.Context, in *GetSpendingQuestionsRequest, opts ...grpc.CallOption) (*GetSpendingQuestionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetSpendingQuestionsResponse)
+	err := c.cc.Invoke(ctx, InsightsService_GetSpendingQuestions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InsightsServiceServer is the server API for InsightsService service.
 // All implementations must embed UnimplementedInsightsServiceServer
 // for forward compatibility.
@@ -174,6 +320,9 @@ type InsightsServiceServer interface {
 	Measure(context.Context, *MeasureRequest) (*MeasureResponse, error)
 	// Where goals stand: value so far, pace, likely landing and the gap per week.
 	GetGoalStandings(context.Context, *GetGoalStandingsRequest) (*GetGoalStandingsResponse, error)
+	// Fills a new goal's trend from the days before it was set (every day of a short goal, then weekly, then monthly,
+	// up to today), keeping points already saved.
+	BackfillGoalTrend(context.Context, *BackfillGoalTrendRequest) (*BackfillGoalTrendResponse, error)
 	// Sales over a period, from billed to kept.
 	GetSalesSummary(context.Context, *GetSalesSummaryRequest) (*GetSalesSummaryResponse, error)
 	// Tips over a period, by method, team member and service.
@@ -188,6 +337,28 @@ type InsightsServiceServer interface {
 	// bookings is working and free, leaving out visits, time off, busy calendars and times held or being confirmed.
 	// The Reception agent, booking steps and novam-data's booking pages all offer these.
 	ListOpenTimes(context.Context, *ListOpenTimesRequest) (*ListOpenTimesResponse, error)
+	// A tax year's 1099-NEC season: what each helper was paid, the part a 1099-NEC reports, and where their form stands.
+	Get1099Season(context.Context, *Get1099SeasonRequest) (*Get1099SeasonResponse, error)
+	// The accountant's .zip for a tax year: summary.pdf and a CSV per part.
+	BuildTaxPackage(context.Context, *BuildTaxPackageRequest) (*BuildTaxPackageResponse, error)
+	// Money › Accounting's ledger for a tax year: money in, money out, profit, the year's lines newest first, and the
+	// bank lines still to sort when asked.
+	GetLedger(context.Context, *GetLedgerRequest) (*GetLedgerResponse, error)
+	// Banking's feed for one account and year: each line with what Novam filed it as, and how far the year is sorted.
+	GetBankFeed(context.Context, *GetBankFeedRequest) (*GetBankFeedResponse, error)
+	// Money's overview: this week's and the last four weeks' money in, what clients owe with the three longest overdue,
+	// and with include_taxes the tax set-aside and next quarterly payment. novam-data adds the payouts and what Novam does.
+	GetMoneyOverview(context.Context, *GetMoneyOverviewRequest) (*GetMoneyOverviewResponse, error)
+	// A tax year's four quarterly estimated-tax payments and the next one still to make.
+	GetQuarterlyTaxes(context.Context, *GetQuarterlyTaxesRequest) (*GetQuarterlyTaxesResponse, error)
+	// A tax year's 1099-NEC list: every helper, what they were paid, the threshold, their W-9 and the form.
+	GetHelper1099S(context.Context, *GetHelper1099SRequest) (*GetHelper1099SResponse, error)
+	// The Paycheck planner: the weekly amount to pay yourself, why, its history and the owner's plan. It moves nothing.
+	GetPaycheck(context.Context, *GetPaycheckRequest) (*GetPaycheckResponse, error)
+	// A month's business spending by category, and how much Novam sorted versus asked about.
+	GetSpendingSummary(context.Context, *GetSpendingSummaryRequest) (*GetSpendingSummaryResponse, error)
+	// The bank lines of the last year Novam isn't sure about, newest first (at most 100).
+	GetSpendingQuestions(context.Context, *GetSpendingQuestionsRequest) (*GetSpendingQuestionsResponse, error)
 	mustEmbedUnimplementedInsightsServiceServer()
 }
 
@@ -207,6 +378,9 @@ func (UnimplementedInsightsServiceServer) Measure(context.Context, *MeasureReque
 func (UnimplementedInsightsServiceServer) GetGoalStandings(context.Context, *GetGoalStandingsRequest) (*GetGoalStandingsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetGoalStandings not implemented")
 }
+func (UnimplementedInsightsServiceServer) BackfillGoalTrend(context.Context, *BackfillGoalTrendRequest) (*BackfillGoalTrendResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BackfillGoalTrend not implemented")
+}
 func (UnimplementedInsightsServiceServer) GetSalesSummary(context.Context, *GetSalesSummaryRequest) (*GetSalesSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSalesSummary not implemented")
 }
@@ -224,6 +398,36 @@ func (UnimplementedInsightsServiceServer) RenderReport(context.Context, *RenderR
 }
 func (UnimplementedInsightsServiceServer) ListOpenTimes(context.Context, *ListOpenTimesRequest) (*ListOpenTimesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOpenTimes not implemented")
+}
+func (UnimplementedInsightsServiceServer) Get1099Season(context.Context, *Get1099SeasonRequest) (*Get1099SeasonResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Get1099Season not implemented")
+}
+func (UnimplementedInsightsServiceServer) BuildTaxPackage(context.Context, *BuildTaxPackageRequest) (*BuildTaxPackageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BuildTaxPackage not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetLedger(context.Context, *GetLedgerRequest) (*GetLedgerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetLedger not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetBankFeed(context.Context, *GetBankFeedRequest) (*GetBankFeedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBankFeed not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetMoneyOverview(context.Context, *GetMoneyOverviewRequest) (*GetMoneyOverviewResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMoneyOverview not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetQuarterlyTaxes(context.Context, *GetQuarterlyTaxesRequest) (*GetQuarterlyTaxesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetQuarterlyTaxes not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetHelper1099S(context.Context, *GetHelper1099SRequest) (*GetHelper1099SResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetHelper1099S not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetPaycheck(context.Context, *GetPaycheckRequest) (*GetPaycheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPaycheck not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetSpendingSummary(context.Context, *GetSpendingSummaryRequest) (*GetSpendingSummaryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpendingSummary not implemented")
+}
+func (UnimplementedInsightsServiceServer) GetSpendingQuestions(context.Context, *GetSpendingQuestionsRequest) (*GetSpendingQuestionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSpendingQuestions not implemented")
 }
 func (UnimplementedInsightsServiceServer) mustEmbedUnimplementedInsightsServiceServer() {}
 func (UnimplementedInsightsServiceServer) testEmbeddedByValue()                         {}
@@ -296,6 +500,24 @@ func _InsightsService_GetGoalStandings_Handler(srv interface{}, ctx context.Cont
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InsightsServiceServer).GetGoalStandings(ctx, req.(*GetGoalStandingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_BackfillGoalTrend_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BackfillGoalTrendRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).BackfillGoalTrend(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_BackfillGoalTrend_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).BackfillGoalTrend(ctx, req.(*BackfillGoalTrendRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -408,6 +630,186 @@ func _InsightsService_ListOpenTimes_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InsightsService_Get1099Season_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Get1099SeasonRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).Get1099Season(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_Get1099Season_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).Get1099Season(ctx, req.(*Get1099SeasonRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_BuildTaxPackage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BuildTaxPackageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).BuildTaxPackage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_BuildTaxPackage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).BuildTaxPackage(ctx, req.(*BuildTaxPackageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetLedger_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLedgerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetLedger(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetLedger_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetLedger(ctx, req.(*GetLedgerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetBankFeed_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBankFeedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetBankFeed(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetBankFeed_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetBankFeed(ctx, req.(*GetBankFeedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetMoneyOverview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMoneyOverviewRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetMoneyOverview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetMoneyOverview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetMoneyOverview(ctx, req.(*GetMoneyOverviewRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetQuarterlyTaxes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetQuarterlyTaxesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetQuarterlyTaxes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetQuarterlyTaxes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetQuarterlyTaxes(ctx, req.(*GetQuarterlyTaxesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetHelper1099S_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetHelper1099SRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetHelper1099S(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetHelper1099S_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetHelper1099S(ctx, req.(*GetHelper1099SRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetPaycheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPaycheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetPaycheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetPaycheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetPaycheck(ctx, req.(*GetPaycheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetSpendingSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpendingSummaryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetSpendingSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetSpendingSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetSpendingSummary(ctx, req.(*GetSpendingSummaryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InsightsService_GetSpendingQuestions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSpendingQuestionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InsightsServiceServer).GetSpendingQuestions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InsightsService_GetSpendingQuestions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InsightsServiceServer).GetSpendingQuestions(ctx, req.(*GetSpendingQuestionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InsightsService_ServiceDesc is the grpc.ServiceDesc for InsightsService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -426,6 +828,10 @@ var InsightsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetGoalStandings",
 			Handler:    _InsightsService_GetGoalStandings_Handler,
+		},
+		{
+			MethodName: "BackfillGoalTrend",
+			Handler:    _InsightsService_BackfillGoalTrend_Handler,
 		},
 		{
 			MethodName: "GetSalesSummary",
@@ -450,6 +856,46 @@ var InsightsService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOpenTimes",
 			Handler:    _InsightsService_ListOpenTimes_Handler,
+		},
+		{
+			MethodName: "Get1099Season",
+			Handler:    _InsightsService_Get1099Season_Handler,
+		},
+		{
+			MethodName: "BuildTaxPackage",
+			Handler:    _InsightsService_BuildTaxPackage_Handler,
+		},
+		{
+			MethodName: "GetLedger",
+			Handler:    _InsightsService_GetLedger_Handler,
+		},
+		{
+			MethodName: "GetBankFeed",
+			Handler:    _InsightsService_GetBankFeed_Handler,
+		},
+		{
+			MethodName: "GetMoneyOverview",
+			Handler:    _InsightsService_GetMoneyOverview_Handler,
+		},
+		{
+			MethodName: "GetQuarterlyTaxes",
+			Handler:    _InsightsService_GetQuarterlyTaxes_Handler,
+		},
+		{
+			MethodName: "GetHelper1099s",
+			Handler:    _InsightsService_GetHelper1099S_Handler,
+		},
+		{
+			MethodName: "GetPaycheck",
+			Handler:    _InsightsService_GetPaycheck_Handler,
+		},
+		{
+			MethodName: "GetSpendingSummary",
+			Handler:    _InsightsService_GetSpendingSummary_Handler,
+		},
+		{
+			MethodName: "GetSpendingQuestions",
+			Handler:    _InsightsService_GetSpendingQuestions_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

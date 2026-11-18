@@ -3,7 +3,7 @@
 /* eslint-disable */
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import type { Message } from "@bufbuild/protobuf";
+import type { JsonObject, Message } from "@bufbuild/protobuf";
 import type { RequestMetadata } from "../../common/v1/common_pb.js";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 
@@ -445,6 +445,13 @@ export declare type GetGoalStandingsRequest = Message<"novam.insights.v1.GetGoal
    * @generated from field: repeated novam.insights.v1.GoalInput goals = 4;
    */
   goals: GoalInput[];
+
+  /**
+   * Save each started goal's point for value_day when it is new or the measure moved, and return each goal's trend.
+   *
+   * @generated from field: bool save_snapshots = 5;
+   */
+  saveSnapshots: boolean;
 };
 
 /**
@@ -531,6 +538,13 @@ export declare type GoalStanding = Message<"novam.insights.v1.GoalStanding"> & {
    * @generated from field: string value_day = 13;
    */
   valueDay: string;
+
+  /**
+   * The goal's saved points, oldest first; with save_snapshots only.
+   *
+   * @generated from field: repeated novam.insights.v1.TrendPoint trend = 14;
+   */
+  trend: TrendPoint[];
 };
 
 /**
@@ -538,6 +552,29 @@ export declare type GoalStanding = Message<"novam.insights.v1.GoalStanding"> & {
  * Use `create(GoalStandingSchema)` to create a new message.
  */
 export declare const GoalStandingSchema: GenMessage<GoalStanding>;
+
+/**
+ * @generated from message novam.insights.v1.TrendPoint
+ */
+export declare type TrendPoint = Message<"novam.insights.v1.TrendPoint"> & {
+  /**
+   * YYYY-MM-DD.
+   *
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * @generated from field: double value = 2;
+   */
+  value: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.TrendPoint.
+ * Use `create(TrendPointSchema)` to create a new message.
+ */
+export declare const TrendPointSchema: GenMessage<TrendPoint>;
 
 /**
  * @generated from message novam.insights.v1.GetGoalStandingsResponse
@@ -1186,6 +1223,551 @@ export declare type ListOpenTimesResponse = Message<"novam.insights.v1.ListOpenT
 export declare const ListOpenTimesResponseSchema: GenMessage<ListOpenTimesResponse>;
 
 /**
+ * @generated from message novam.insights.v1.Get1099SeasonRequest
+ */
+export declare type Get1099SeasonRequest = Message<"novam.insights.v1.Get1099SeasonRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * The calendar year in the business's own time zone.
+   *
+   * @generated from field: int32 tax_year = 2;
+   */
+  taxYear: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.Get1099SeasonRequest.
+ * Use `create(Get1099SeasonRequestSchema)` to create a new message.
+ */
+export declare const Get1099SeasonRequestSchema: GenMessage<Get1099SeasonRequest>;
+
+/**
+ * @generated from message novam.insights.v1.Form1099Summary
+ */
+export declare type Form1099Summary = Message<"novam.insights.v1.Form1099Summary"> & {
+  /**
+   * @generated from field: string helper_id = 1;
+   */
+  helperId: string;
+
+  /**
+   * @generated from field: string display_name = 2;
+   */
+  displayName: string;
+
+  /**
+   * How they were paid, sorted.
+   *
+   * @generated from field: repeated string methods = 3;
+   */
+  methods: string[];
+
+  /**
+   * Paid outside card and payment apps: what a 1099-NEC reports.
+   *
+   * @generated from field: double nec_amount = 4;
+   */
+  necAmount: number;
+
+  /**
+   * Paid by card or a payment app, which the processor reports on a 1099-K.
+   *
+   * @generated from field: double third_party_amount = 5;
+   */
+  thirdPartyAmount: number;
+
+  /**
+   * missing, requested, on_file or not_needed; not_needed reads missing once nec_amount reaches the threshold.
+   *
+   * @generated from field: string w9_status = 6;
+   */
+  w9Status: string;
+
+  /**
+   * not_needed, needed, draft_ready, waiting_on_w9 or filed.
+   *
+   * @generated from field: string form_status = 7;
+   */
+  formStatus: string;
+};
+
+/**
+ * Describes the message novam.insights.v1.Form1099Summary.
+ * Use `create(Form1099SummarySchema)` to create a new message.
+ */
+export declare const Form1099SummarySchema: GenMessage<Form1099Summary>;
+
+/**
+ * @generated from message novam.insights.v1.Get1099SeasonResponse
+ */
+export declare type Get1099SeasonResponse = Message<"novam.insights.v1.Get1099SeasonResponse"> & {
+  /**
+   * @generated from field: int32 tax_year = 1;
+   */
+  taxYear: number;
+
+  /**
+   * @generated from field: double threshold = 2;
+   */
+  threshold: number;
+
+  /**
+   * When the forms are due, YYYY-MM-DD.
+   *
+   * @generated from field: string due_date = 3;
+   */
+  dueDate: string;
+
+  /**
+   * Largest nec_amount first.
+   *
+   * @generated from field: repeated novam.insights.v1.Form1099Summary summaries = 4;
+   */
+  summaries: Form1099Summary[];
+};
+
+/**
+ * Describes the message novam.insights.v1.Get1099SeasonResponse.
+ * Use `create(Get1099SeasonResponseSchema)` to create a new message.
+ */
+export declare const Get1099SeasonResponseSchema: GenMessage<Get1099SeasonResponse>;
+
+/**
+ * @generated from message novam.insights.v1.BuildTaxPackageRequest
+ */
+export declare type BuildTaxPackageRequest = Message<"novam.insights.v1.BuildTaxPackageRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * @generated from field: int32 tax_year = 2;
+   */
+  taxYear: number;
+
+  /**
+   * income, expenses, payouts and form1099, in the order the files are wanted.
+   *
+   * @generated from field: repeated string parts = 3;
+   */
+  parts: string[];
+
+  /**
+   * The plan has the 1099 tools: the summary lists the forms.
+   *
+   * @generated from field: bool with_forms = 4;
+   */
+  withForms: boolean;
+};
+
+/**
+ * Describes the message novam.insights.v1.BuildTaxPackageRequest.
+ * Use `create(BuildTaxPackageRequestSchema)` to create a new message.
+ */
+export declare const BuildTaxPackageRequestSchema: GenMessage<BuildTaxPackageRequest>;
+
+/**
+ * @generated from message novam.insights.v1.BuildTaxPackageResponse
+ */
+export declare type BuildTaxPackageResponse = Message<"novam.insights.v1.BuildTaxPackageResponse"> & {
+  /**
+   * @generated from field: bytes zip = 1;
+   */
+  zip: Uint8Array;
+
+  /**
+   * The files in it, summary.pdf first.
+   *
+   * @generated from field: repeated string files = 2;
+   */
+  files: string[];
+};
+
+/**
+ * Describes the message novam.insights.v1.BuildTaxPackageResponse.
+ * Use `create(BuildTaxPackageResponseSchema)` to create a new message.
+ */
+export declare const BuildTaxPackageResponseSchema: GenMessage<BuildTaxPackageResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetLedgerRequest
+ */
+export declare type GetLedgerRequest = Message<"novam.insights.v1.GetLedgerRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * @generated from field: int32 tax_year = 2;
+   */
+  taxYear: number;
+
+  /**
+   * Include the year's posted bank lines with no category (the owner and its Admins only; novam-data decides).
+   *
+   * @generated from field: bool with_bank = 3;
+   */
+  withBank: boolean;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetLedgerRequest.
+ * Use `create(GetLedgerRequestSchema)` to create a new message.
+ */
+export declare const GetLedgerRequestSchema: GenMessage<GetLedgerRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetLedgerResponse
+ */
+export declare type GetLedgerResponse = Message<"novam.insights.v1.GetLedgerResponse"> & {
+  /**
+   * As novam-data's ledger: year, money_in, money_out, profit, entries, and to_sort with with_bank.
+   *
+   * @generated from field: google.protobuf.Struct ledger = 1;
+   */
+  ledger?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetLedgerResponse.
+ * Use `create(GetLedgerResponseSchema)` to create a new message.
+ */
+export declare const GetLedgerResponseSchema: GenMessage<GetLedgerResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetBankFeedRequest
+ */
+export declare type GetBankFeedRequest = Message<"novam.insights.v1.GetBankFeedRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId: string;
+
+  /**
+   * @generated from field: int32 tax_year = 3;
+   */
+  taxYear: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetBankFeedRequest.
+ * Use `create(GetBankFeedRequestSchema)` to create a new message.
+ */
+export declare const GetBankFeedRequestSchema: GenMessage<GetBankFeedRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetBankFeedResponse
+ */
+export declare type GetBankFeedResponse = Message<"novam.insights.v1.GetBankFeedResponse"> & {
+  /**
+   * As novam-data's bankFeed: lines and sorted_through.
+   *
+   * @generated from field: google.protobuf.Struct feed = 1;
+   */
+  feed?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetBankFeedResponse.
+ * Use `create(GetBankFeedResponseSchema)` to create a new message.
+ */
+export declare const GetBankFeedResponseSchema: GenMessage<GetBankFeedResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetMoneyOverviewRequest
+ */
+export declare type GetMoneyOverviewRequest = Message<"novam.insights.v1.GetMoneyOverviewRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * The caller has tax:read.
+   *
+   * @generated from field: bool include_taxes = 2;
+   */
+  includeTaxes: boolean;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetMoneyOverviewRequest.
+ * Use `create(GetMoneyOverviewRequestSchema)` to create a new message.
+ */
+export declare const GetMoneyOverviewRequestSchema: GenMessage<GetMoneyOverviewRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetMoneyOverviewResponse
+ */
+export declare type GetMoneyOverviewResponse = Message<"novam.insights.v1.GetMoneyOverviewResponse"> & {
+  /**
+   * As novam-data's moneyOverview, without payouts and novam_does.
+   *
+   * @generated from field: google.protobuf.Struct overview = 1;
+   */
+  overview?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetMoneyOverviewResponse.
+ * Use `create(GetMoneyOverviewResponseSchema)` to create a new message.
+ */
+export declare const GetMoneyOverviewResponseSchema: GenMessage<GetMoneyOverviewResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetQuarterlyTaxesRequest
+ */
+export declare type GetQuarterlyTaxesRequest = Message<"novam.insights.v1.GetQuarterlyTaxesRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * 0 for the year the next payment is due in (else this year).
+   *
+   * @generated from field: int32 tax_year = 2;
+   */
+  taxYear: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetQuarterlyTaxesRequest.
+ * Use `create(GetQuarterlyTaxesRequestSchema)` to create a new message.
+ */
+export declare const GetQuarterlyTaxesRequestSchema: GenMessage<GetQuarterlyTaxesRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetQuarterlyTaxesResponse
+ */
+export declare type GetQuarterlyTaxesResponse = Message<"novam.insights.v1.GetQuarterlyTaxesResponse"> & {
+  /**
+   * As novam-data's quarterlyFor: year, set_aside_percent, quarters, next.
+   *
+   * @generated from field: google.protobuf.Struct quarterly = 1;
+   */
+  quarterly?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetQuarterlyTaxesResponse.
+ * Use `create(GetQuarterlyTaxesResponseSchema)` to create a new message.
+ */
+export declare const GetQuarterlyTaxesResponseSchema: GenMessage<GetQuarterlyTaxesResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetHelper1099sRequest
+ */
+export declare type GetHelper1099sRequest = Message<"novam.insights.v1.GetHelper1099sRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * 0 for this year.
+   *
+   * @generated from field: int32 tax_year = 2;
+   */
+  taxYear: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetHelper1099sRequest.
+ * Use `create(GetHelper1099sRequestSchema)` to create a new message.
+ */
+export declare const GetHelper1099sRequestSchema: GenMessage<GetHelper1099sRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetHelper1099sResponse
+ */
+export declare type GetHelper1099sResponse = Message<"novam.insights.v1.GetHelper1099sResponse"> & {
+  /**
+   * As novam-data's helper1099s: year, threshold, due_date, third_party_methods, helpers.
+   *
+   * @generated from field: google.protobuf.Struct list = 1;
+   */
+  list?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetHelper1099sResponse.
+ * Use `create(GetHelper1099sResponseSchema)` to create a new message.
+ */
+export declare const GetHelper1099sResponseSchema: GenMessage<GetHelper1099sResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetPaycheckRequest
+ */
+export declare type GetPaycheckRequest = Message<"novam.insights.v1.GetPaycheckRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetPaycheckRequest.
+ * Use `create(GetPaycheckRequestSchema)` to create a new message.
+ */
+export declare const GetPaycheckRequestSchema: GenMessage<GetPaycheckRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetPaycheckResponse
+ */
+export declare type GetPaycheckResponse = Message<"novam.insights.v1.GetPaycheckResponse"> & {
+  /**
+   * As novam-data's paycheck.
+   *
+   * @generated from field: google.protobuf.Struct paycheck = 1;
+   */
+  paycheck?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetPaycheckResponse.
+ * Use `create(GetPaycheckResponseSchema)` to create a new message.
+ */
+export declare const GetPaycheckResponseSchema: GenMessage<GetPaycheckResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetSpendingSummaryRequest
+ */
+export declare type GetSpendingSummaryRequest = Message<"novam.insights.v1.GetSpendingSummaryRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * YYYY-MM; this month where the business is when empty.
+   *
+   * @generated from field: string month = 2;
+   */
+  month: string;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetSpendingSummaryRequest.
+ * Use `create(GetSpendingSummaryRequestSchema)` to create a new message.
+ */
+export declare const GetSpendingSummaryRequestSchema: GenMessage<GetSpendingSummaryRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetSpendingSummaryResponse
+ */
+export declare type GetSpendingSummaryResponse = Message<"novam.insights.v1.GetSpendingSummaryResponse"> & {
+  /**
+   * As novam-data's spendingSummary.
+   *
+   * @generated from field: google.protobuf.Struct summary = 1;
+   */
+  summary?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetSpendingSummaryResponse.
+ * Use `create(GetSpendingSummaryResponseSchema)` to create a new message.
+ */
+export declare const GetSpendingSummaryResponseSchema: GenMessage<GetSpendingSummaryResponse>;
+
+/**
+ * @generated from message novam.insights.v1.GetSpendingQuestionsRequest
+ */
+export declare type GetSpendingQuestionsRequest = Message<"novam.insights.v1.GetSpendingQuestionsRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetSpendingQuestionsRequest.
+ * Use `create(GetSpendingQuestionsRequestSchema)` to create a new message.
+ */
+export declare const GetSpendingQuestionsRequestSchema: GenMessage<GetSpendingQuestionsRequest>;
+
+/**
+ * @generated from message novam.insights.v1.GetSpendingQuestionsResponse
+ */
+export declare type GetSpendingQuestionsResponse = Message<"novam.insights.v1.GetSpendingQuestionsResponse"> & {
+  /**
+   * As novam-data's spendingQuestions: questions, total_size.
+   *
+   * @generated from field: google.protobuf.Struct questions = 1;
+   */
+  questions?: JsonObject;
+};
+
+/**
+ * Describes the message novam.insights.v1.GetSpendingQuestionsResponse.
+ * Use `create(GetSpendingQuestionsResponseSchema)` to create a new message.
+ */
+export declare const GetSpendingQuestionsResponseSchema: GenMessage<GetSpendingQuestionsResponse>;
+
+/**
+ * @generated from message novam.insights.v1.BackfillGoalTrendRequest
+ */
+export declare type BackfillGoalTrendRequest = Message<"novam.insights.v1.BackfillGoalTrendRequest"> & {
+  /**
+   * @generated from field: novam.common.v1.RequestMetadata metadata = 1;
+   */
+  metadata?: RequestMetadata;
+
+  /**
+   * @generated from field: string time_zone = 2;
+   */
+  timeZone: string;
+
+  /**
+   * Today in the business's time zone, YYYY-MM-DD.
+   *
+   * @generated from field: string today = 3;
+   */
+  today: string;
+
+  /**
+   * @generated from field: novam.insights.v1.GoalInput goal = 4;
+   */
+  goal?: GoalInput;
+};
+
+/**
+ * Describes the message novam.insights.v1.BackfillGoalTrendRequest.
+ * Use `create(BackfillGoalTrendRequestSchema)` to create a new message.
+ */
+export declare const BackfillGoalTrendRequestSchema: GenMessage<BackfillGoalTrendRequest>;
+
+/**
+ * @generated from message novam.insights.v1.BackfillGoalTrendResponse
+ */
+export declare type BackfillGoalTrendResponse = Message<"novam.insights.v1.BackfillGoalTrendResponse"> & {
+  /**
+   * Points written; days already saved are kept as they are.
+   *
+   * @generated from field: int32 saved = 1;
+   */
+  saved: number;
+};
+
+/**
+ * Describes the message novam.insights.v1.BackfillGoalTrendResponse.
+ * Use `create(BackfillGoalTrendResponseSchema)` to create a new message.
+ */
+export declare const BackfillGoalTrendResponseSchema: GenMessage<BackfillGoalTrendResponse>;
+
+/**
  * @generated from enum novam.insights.v1.ChartKind
  */
 export enum ChartKind {
@@ -1269,6 +1851,17 @@ export declare const InsightsService: GenService<{
     output: typeof GetGoalStandingsResponseSchema;
   },
   /**
+   * Fills a new goal's trend from the days before it was set (every day of a short goal, then weekly, then monthly,
+   * up to today), keeping points already saved.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.BackfillGoalTrend
+   */
+  backfillGoalTrend: {
+    methodKind: "unary";
+    input: typeof BackfillGoalTrendRequestSchema;
+    output: typeof BackfillGoalTrendResponseSchema;
+  },
+  /**
    * Sales over a period, from billed to kept.
    *
    * @generated from rpc novam.insights.v1.InsightsService.GetSalesSummary
@@ -1329,6 +1922,108 @@ export declare const InsightsService: GenService<{
     methodKind: "unary";
     input: typeof ListOpenTimesRequestSchema;
     output: typeof ListOpenTimesResponseSchema;
+  },
+  /**
+   * A tax year's 1099-NEC season: what each helper was paid, the part a 1099-NEC reports, and where their form stands.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.Get1099Season
+   */
+  get1099Season: {
+    methodKind: "unary";
+    input: typeof Get1099SeasonRequestSchema;
+    output: typeof Get1099SeasonResponseSchema;
+  },
+  /**
+   * The accountant's .zip for a tax year: summary.pdf and a CSV per part.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.BuildTaxPackage
+   */
+  buildTaxPackage: {
+    methodKind: "unary";
+    input: typeof BuildTaxPackageRequestSchema;
+    output: typeof BuildTaxPackageResponseSchema;
+  },
+  /**
+   * Money › Accounting's ledger for a tax year: money in, money out, profit, the year's lines newest first, and the
+   * bank lines still to sort when asked.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetLedger
+   */
+  getLedger: {
+    methodKind: "unary";
+    input: typeof GetLedgerRequestSchema;
+    output: typeof GetLedgerResponseSchema;
+  },
+  /**
+   * Banking's feed for one account and year: each line with what Novam filed it as, and how far the year is sorted.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetBankFeed
+   */
+  getBankFeed: {
+    methodKind: "unary";
+    input: typeof GetBankFeedRequestSchema;
+    output: typeof GetBankFeedResponseSchema;
+  },
+  /**
+   * Money's overview: this week's and the last four weeks' money in, what clients owe with the three longest overdue,
+   * and with include_taxes the tax set-aside and next quarterly payment. novam-data adds the payouts and what Novam does.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetMoneyOverview
+   */
+  getMoneyOverview: {
+    methodKind: "unary";
+    input: typeof GetMoneyOverviewRequestSchema;
+    output: typeof GetMoneyOverviewResponseSchema;
+  },
+  /**
+   * A tax year's four quarterly estimated-tax payments and the next one still to make.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetQuarterlyTaxes
+   */
+  getQuarterlyTaxes: {
+    methodKind: "unary";
+    input: typeof GetQuarterlyTaxesRequestSchema;
+    output: typeof GetQuarterlyTaxesResponseSchema;
+  },
+  /**
+   * A tax year's 1099-NEC list: every helper, what they were paid, the threshold, their W-9 and the form.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetHelper1099s
+   */
+  getHelper1099s: {
+    methodKind: "unary";
+    input: typeof GetHelper1099sRequestSchema;
+    output: typeof GetHelper1099sResponseSchema;
+  },
+  /**
+   * The Paycheck planner: the weekly amount to pay yourself, why, its history and the owner's plan. It moves nothing.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetPaycheck
+   */
+  getPaycheck: {
+    methodKind: "unary";
+    input: typeof GetPaycheckRequestSchema;
+    output: typeof GetPaycheckResponseSchema;
+  },
+  /**
+   * A month's business spending by category, and how much Novam sorted versus asked about.
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetSpendingSummary
+   */
+  getSpendingSummary: {
+    methodKind: "unary";
+    input: typeof GetSpendingSummaryRequestSchema;
+    output: typeof GetSpendingSummaryResponseSchema;
+  },
+  /**
+   * The bank lines of the last year Novam isn't sure about, newest first (at most 100).
+   *
+   * @generated from rpc novam.insights.v1.InsightsService.GetSpendingQuestions
+   */
+  getSpendingQuestions: {
+    methodKind: "unary";
+    input: typeof GetSpendingQuestionsRequestSchema;
+    output: typeof GetSpendingQuestionsResponseSchema;
   },
 }>;
 

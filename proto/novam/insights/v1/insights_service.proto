@@ -2,6 +2,7 @@ syntax = "proto3";
 
 package novam.insights.v1;
 
+import "google/protobuf/struct.proto";
 import "google/protobuf/timestamp.proto";
 import "novam/common/v1/common.proto";
 
@@ -18,6 +19,9 @@ service InsightsService {
   rpc Measure(MeasureRequest) returns (MeasureResponse);
   // Where goals stand: value so far, pace, likely landing and the gap per week.
   rpc GetGoalStandings(GetGoalStandingsRequest) returns (GetGoalStandingsResponse);
+  // Fills a new goal's trend from the days before it was set (every day of a short goal, then weekly, then monthly,
+  // up to today), keeping points already saved.
+  rpc BackfillGoalTrend(BackfillGoalTrendRequest) returns (BackfillGoalTrendResponse);
   // Sales over a period, from billed to kept.
   rpc GetSalesSummary(GetSalesSummaryRequest) returns (GetSalesSummaryResponse);
   // Tips over a period, by method, team member and service.
@@ -32,6 +36,28 @@ service InsightsService {
   // bookings is working and free, leaving out visits, time off, busy calendars and times held or being confirmed.
   // The Reception agent, booking steps and novam-data's booking pages all offer these.
   rpc ListOpenTimes(ListOpenTimesRequest) returns (ListOpenTimesResponse);
+  // A tax year's 1099-NEC season: what each helper was paid, the part a 1099-NEC reports, and where their form stands.
+  rpc Get1099Season(Get1099SeasonRequest) returns (Get1099SeasonResponse);
+  // The accountant's .zip for a tax year: summary.pdf and a CSV per part.
+  rpc BuildTaxPackage(BuildTaxPackageRequest) returns (BuildTaxPackageResponse);
+  // Money › Accounting's ledger for a tax year: money in, money out, profit, the year's lines newest first, and the
+  // bank lines still to sort when asked.
+  rpc GetLedger(GetLedgerRequest) returns (GetLedgerResponse);
+  // Banking's feed for one account and year: each line with what Novam filed it as, and how far the year is sorted.
+  rpc GetBankFeed(GetBankFeedRequest) returns (GetBankFeedResponse);
+  // Money's overview: this week's and the last four weeks' money in, what clients owe with the three longest overdue,
+  // and with include_taxes the tax set-aside and next quarterly payment. novam-data adds the payouts and what Novam does.
+  rpc GetMoneyOverview(GetMoneyOverviewRequest) returns (GetMoneyOverviewResponse);
+  // A tax year's four quarterly estimated-tax payments and the next one still to make.
+  rpc GetQuarterlyTaxes(GetQuarterlyTaxesRequest) returns (GetQuarterlyTaxesResponse);
+  // A tax year's 1099-NEC list: every helper, what they were paid, the threshold, their W-9 and the form.
+  rpc GetHelper1099s(GetHelper1099sRequest) returns (GetHelper1099sResponse);
+  // The Paycheck planner: the weekly amount to pay yourself, why, its history and the owner's plan. It moves nothing.
+  rpc GetPaycheck(GetPaycheckRequest) returns (GetPaycheckResponse);
+  // A month's business spending by category, and how much Novam sorted versus asked about.
+  rpc GetSpendingSummary(GetSpendingSummaryRequest) returns (GetSpendingSummaryResponse);
+  // The bank lines of the last year Novam isn't sure about, newest first (at most 100).
+  rpc GetSpendingQuestions(GetSpendingQuestionsRequest) returns (GetSpendingQuestionsResponse);
 }
 
 message GetFinanceSummaryRequest {
@@ -143,6 +169,8 @@ message GetGoalStandingsRequest {
   // Today in the business's time zone, YYYY-MM-DD.
   string today = 3;
   repeated GoalInput goals = 4;
+  // Save each started goal's point for value_day when it is new or the measure moved, and return each goal's trend.
+  bool save_snapshots = 5;
 }
 
 message GoalStanding {
@@ -164,6 +192,14 @@ message GoalStanding {
   int32 open_leads = 12;
   // The day the value is for (today, or the goal's last day once it is over); YYYY-MM-DD.
   string value_day = 13;
+  // The goal's saved points, oldest first; with save_snapshots only.
+  repeated TrendPoint trend = 14;
+}
+
+message TrendPoint {
+  // YYYY-MM-DD.
+  string day = 1;
+  double value = 2;
 }
 
 message GetGoalStandingsResponse {
@@ -332,4 +368,147 @@ message ListOpenTimesResponse {
   repeated OpenTime times = 1;
   // The business's IANA time zone, the one the times are offered in.
   string time_zone = 2;
+}
+
+message Get1099SeasonRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  // The calendar year in the business's own time zone.
+  int32 tax_year = 2;
+}
+
+message Form1099Summary {
+  string helper_id = 1;
+  string display_name = 2;
+  // How they were paid, sorted.
+  repeated string methods = 3;
+  // Paid outside card and payment apps: what a 1099-NEC reports.
+  double nec_amount = 4;
+  // Paid by card or a payment app, which the processor reports on a 1099-K.
+  double third_party_amount = 5;
+  // missing, requested, on_file or not_needed; not_needed reads missing once nec_amount reaches the threshold.
+  string w9_status = 6;
+  // not_needed, needed, draft_ready, waiting_on_w9 or filed.
+  string form_status = 7;
+}
+
+message Get1099SeasonResponse {
+  int32 tax_year = 1;
+  double threshold = 2;
+  // When the forms are due, YYYY-MM-DD.
+  string due_date = 3;
+  // Largest nec_amount first.
+  repeated Form1099Summary summaries = 4;
+}
+
+message BuildTaxPackageRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  int32 tax_year = 2;
+  // income, expenses, payouts and form1099, in the order the files are wanted.
+  repeated string parts = 3;
+  // The plan has the 1099 tools: the summary lists the forms.
+  bool with_forms = 4;
+}
+
+message BuildTaxPackageResponse {
+  bytes zip = 1;
+  // The files in it, summary.pdf first.
+  repeated string files = 2;
+}
+
+message GetLedgerRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  int32 tax_year = 2;
+  // Include the year's posted bank lines with no category (the owner and its Admins only; novam-data decides).
+  bool with_bank = 3;
+}
+
+message GetLedgerResponse {
+  // As novam-data's ledger: year, money_in, money_out, profit, entries, and to_sort with with_bank.
+  google.protobuf.Struct ledger = 1;
+}
+
+message GetBankFeedRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  string account_id = 2;
+  int32 tax_year = 3;
+}
+
+message GetBankFeedResponse {
+  // As novam-data's bankFeed: lines and sorted_through.
+  google.protobuf.Struct feed = 1;
+}
+
+message GetMoneyOverviewRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  // The caller has tax:read.
+  bool include_taxes = 2;
+}
+
+message GetMoneyOverviewResponse {
+  // As novam-data's moneyOverview, without payouts and novam_does.
+  google.protobuf.Struct overview = 1;
+}
+
+message GetQuarterlyTaxesRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  // 0 for the year the next payment is due in (else this year).
+  int32 tax_year = 2;
+}
+
+message GetQuarterlyTaxesResponse {
+  // As novam-data's quarterlyFor: year, set_aside_percent, quarters, next.
+  google.protobuf.Struct quarterly = 1;
+}
+
+message GetHelper1099sRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  // 0 for this year.
+  int32 tax_year = 2;
+}
+
+message GetHelper1099sResponse {
+  // As novam-data's helper1099s: year, threshold, due_date, third_party_methods, helpers.
+  google.protobuf.Struct list = 1;
+}
+
+message GetPaycheckRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+}
+
+message GetPaycheckResponse {
+  // As novam-data's paycheck.
+  google.protobuf.Struct paycheck = 1;
+}
+
+message GetSpendingSummaryRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  // YYYY-MM; this month where the business is when empty.
+  string month = 2;
+}
+
+message GetSpendingSummaryResponse {
+  // As novam-data's spendingSummary.
+  google.protobuf.Struct summary = 1;
+}
+
+message GetSpendingQuestionsRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+}
+
+message GetSpendingQuestionsResponse {
+  // As novam-data's spendingQuestions: questions, total_size.
+  google.protobuf.Struct questions = 1;
+}
+
+message BackfillGoalTrendRequest {
+  novam.common.v1.RequestMetadata metadata = 1;
+  string time_zone = 2;
+  // Today in the business's time zone, YYYY-MM-DD.
+  string today = 3;
+  GoalInput goal = 4;
+}
+
+message BackfillGoalTrendResponse {
+  // Points written; days already saved are kept as they are.
+  int32 saved = 1;
 }
