@@ -10,6 +10,8 @@ option go_package = "github.com/novamonline/novam-protos/gen/go/novam/ai/v1;aiv1
 // AIService provides chat, summarization and one-off written advice.
 service AIService {
   rpc Chat(ChatRequest) returns (ChatResponse);
+  // Chat, with the reply's text sent as it's written and the whole response last.
+  rpc ChatStream(ChatStreamRequest) returns (stream ChatStreamResponse);
   rpc Summarize(SummarizeRequest) returns (SummarizeResponse);
   // One piece of written advice from a prompt that carries its own facts, on the model tier the job needs.
   // Stateless and tool-free: the caller gathers the numbers, the model only writes.
@@ -59,6 +61,11 @@ message TalkStart {
   // A phone call to the business's number rather than a visitor on its page: the caller's number is already on the
   // thread, and the turns are found from the caller's voice rather than marked by a button.
   bool phone_call = 6;
+  // Which agent talks; unspecified is the Reception agent. The admin assistant needs no thread_id.
+  ChatAgent agent = 7;
+  // For the admin assistant: where the user is and the screens they can open, as on ChatRequest.
+  ScreenContext screen = 8;
+  repeated Screen screens = 9;
 }
 
 message TalkResponse {
@@ -71,6 +78,10 @@ message TalkResponse {
     string said = 3;
     // The agent finished answering; the visitor can talk again.
     bool turn_done = 4;
+    // For the admin assistant: a screen to open, something to show, or a job to draft, as on ChatResponse.
+    ChatAction action = 5;
+    ChatBlock block = 6;
+    ChatTask task = 7;
   }
 }
 
@@ -85,6 +96,52 @@ message ChatRequest {
   ChatAgent agent = 5;
   // For the Reception agent: the Front Desk thread the chat belongs to.
   string thread_id = 6;
+  // For the admin assistant: what the user is looking at. route above stays for older callers.
+  ScreenContext screen = 7;
+  // For the admin assistant: the screens this user can open, from the app's own navigation. Empty falls back to
+  // the service's built-in list.
+  repeated Screen screens = 8;
+}
+
+// ScreenContext is what the user is looking at in the admin.
+message ScreenContext {
+  string route = 1;
+  // The screen's filters, from its address.
+  map<string, string> query = 2;
+  // The record open on the screen, e.g. client and its id; empty when none.
+  string record_kind = 3;
+  string record_id = 4;
+  // How the record reads on screen, e.g. the client's name.
+  string record_label = 5;
+  string title = 6;
+}
+
+// Screen is one screen the assistant can take the user to.
+message Screen {
+  // The route, with $id where a record's id goes, e.g. /clients/$id.
+  string route = 1;
+  string label = 2;
+  // The navigation section it's under, e.g. Money.
+  string section = 3;
+  // The filters it reads from its address, e.g. status.
+  repeated string filters = 4;
+  // For a route with $id: the kind of record, e.g. client.
+  string record_kind = 5;
+  // Parts of the screen that can be highlighted.
+  repeated string spotlights = 6;
+}
+
+message ChatStreamRequest {
+  ChatRequest request = 1;
+}
+
+message ChatStreamResponse {
+  oneof event {
+    // More of the reply's text.
+    string text = 1;
+    // The finished response; the last event.
+    ChatResponse done = 2;
+  }
 }
 
 // ChatAgent is which agent answers a chat.
@@ -112,6 +169,30 @@ message ChatAction {
   string route = 2;
   // A part of that screen to highlight, e.g. web-chat; empty for none.
   string spotlight = 3;
+  // The app opens it straight away, rather than offering a button.
+  bool go = 4;
+  // Filters for the screen's address.
+  map<string, string> query = 5;
+}
+
+// ChatBlock is part of the app the reply shows inside the conversation. The app fetches its data with the user's
+// own permissions; the model only names the block and its filters.
+message ChatBlock {
+  // From the block catalog: clients, client, appointments, invoices, invoice, tasks, earnings.
+  string kind = 1;
+  string title = 2;
+  // The block's filters as a JSON object, e.g. {"status":"overdue"}.
+  string query_json = 3;
+  // The full screen with the same filters.
+  ChatAction open = 4;
+}
+
+// ChatTask is a job the user asked the assistant to do, in their words. The caller turns it into a draft that waits
+// for the user's yes; nothing is done in the chat.
+message ChatTask {
+  string words = 1;
+  // bill, book, add_client, message, cancel_booking, move_booking, time_off or expense.
+  string job = 2;
 }
 
 // ModelChoice is which model answers, and whose key pays for it.
@@ -126,6 +207,8 @@ message ChatResponse {
   novam.entities.v1.ChatResponse response = 1;
   ChatSource source = 2;
   repeated ChatAction actions = 3;
+  repeated ChatBlock blocks = 4;
+  repeated ChatTask tasks = 5;
 }
 
 message SummarizeRequest {

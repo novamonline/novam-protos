@@ -150,6 +150,25 @@ export declare type TalkStart = Message<"novam.ai.v1.TalkStart"> & {
    * @generated from field: bool phone_call = 6;
    */
   phoneCall: boolean;
+
+  /**
+   * Which agent talks; unspecified is the Reception agent. The admin assistant needs no thread_id.
+   *
+   * @generated from field: novam.ai.v1.ChatAgent agent = 7;
+   */
+  agent: ChatAgent;
+
+  /**
+   * For the admin assistant: where the user is and the screens they can open, as on ChatRequest.
+   *
+   * @generated from field: novam.ai.v1.ScreenContext screen = 8;
+   */
+  screen?: ScreenContext;
+
+  /**
+   * @generated from field: repeated novam.ai.v1.Screen screens = 9;
+   */
+  screens: Screen[];
 };
 
 /**
@@ -197,6 +216,26 @@ export declare type TalkResponse = Message<"novam.ai.v1.TalkResponse"> & {
      */
     value: boolean;
     case: "turnDone";
+  } | {
+    /**
+     * For the admin assistant: a screen to open, something to show, or a job to draft, as on ChatResponse.
+     *
+     * @generated from field: novam.ai.v1.ChatAction action = 5;
+     */
+    value: ChatAction;
+    case: "action";
+  } | {
+    /**
+     * @generated from field: novam.ai.v1.ChatBlock block = 6;
+     */
+    value: ChatBlock;
+    case: "block";
+  } | {
+    /**
+     * @generated from field: novam.ai.v1.ChatTask task = 7;
+     */
+    value: ChatTask;
+    case: "task";
   } | { case: undefined; value?: undefined };
 };
 
@@ -247,6 +286,21 @@ export declare type ChatRequest = Message<"novam.ai.v1.ChatRequest"> & {
    * @generated from field: string thread_id = 6;
    */
   threadId: string;
+
+  /**
+   * For the admin assistant: what the user is looking at. route above stays for older callers.
+   *
+   * @generated from field: novam.ai.v1.ScreenContext screen = 7;
+   */
+  screen?: ScreenContext;
+
+  /**
+   * For the admin assistant: the screens this user can open, from the app's own navigation. Empty falls back to
+   * the service's built-in list.
+   *
+   * @generated from field: repeated novam.ai.v1.Screen screens = 8;
+   */
+  screens: Screen[];
 };
 
 /**
@@ -254,6 +308,156 @@ export declare type ChatRequest = Message<"novam.ai.v1.ChatRequest"> & {
  * Use `create(ChatRequestSchema)` to create a new message.
  */
 export declare const ChatRequestSchema: GenMessage<ChatRequest>;
+
+/**
+ * ScreenContext is what the user is looking at in the admin.
+ *
+ * @generated from message novam.ai.v1.ScreenContext
+ */
+export declare type ScreenContext = Message<"novam.ai.v1.ScreenContext"> & {
+  /**
+   * @generated from field: string route = 1;
+   */
+  route: string;
+
+  /**
+   * The screen's filters, from its address.
+   *
+   * @generated from field: map<string, string> query = 2;
+   */
+  query: { [key: string]: string };
+
+  /**
+   * The record open on the screen, e.g. client and its id; empty when none.
+   *
+   * @generated from field: string record_kind = 3;
+   */
+  recordKind: string;
+
+  /**
+   * @generated from field: string record_id = 4;
+   */
+  recordId: string;
+
+  /**
+   * How the record reads on screen, e.g. the client's name.
+   *
+   * @generated from field: string record_label = 5;
+   */
+  recordLabel: string;
+
+  /**
+   * @generated from field: string title = 6;
+   */
+  title: string;
+};
+
+/**
+ * Describes the message novam.ai.v1.ScreenContext.
+ * Use `create(ScreenContextSchema)` to create a new message.
+ */
+export declare const ScreenContextSchema: GenMessage<ScreenContext>;
+
+/**
+ * Screen is one screen the assistant can take the user to.
+ *
+ * @generated from message novam.ai.v1.Screen
+ */
+export declare type Screen = Message<"novam.ai.v1.Screen"> & {
+  /**
+   * The route, with $id where a record's id goes, e.g. /clients/$id.
+   *
+   * @generated from field: string route = 1;
+   */
+  route: string;
+
+  /**
+   * @generated from field: string label = 2;
+   */
+  label: string;
+
+  /**
+   * The navigation section it's under, e.g. Money.
+   *
+   * @generated from field: string section = 3;
+   */
+  section: string;
+
+  /**
+   * The filters it reads from its address, e.g. status.
+   *
+   * @generated from field: repeated string filters = 4;
+   */
+  filters: string[];
+
+  /**
+   * For a route with $id: the kind of record, e.g. client.
+   *
+   * @generated from field: string record_kind = 5;
+   */
+  recordKind: string;
+
+  /**
+   * Parts of the screen that can be highlighted.
+   *
+   * @generated from field: repeated string spotlights = 6;
+   */
+  spotlights: string[];
+};
+
+/**
+ * Describes the message novam.ai.v1.Screen.
+ * Use `create(ScreenSchema)` to create a new message.
+ */
+export declare const ScreenSchema: GenMessage<Screen>;
+
+/**
+ * @generated from message novam.ai.v1.ChatStreamRequest
+ */
+export declare type ChatStreamRequest = Message<"novam.ai.v1.ChatStreamRequest"> & {
+  /**
+   * @generated from field: novam.ai.v1.ChatRequest request = 1;
+   */
+  request?: ChatRequest;
+};
+
+/**
+ * Describes the message novam.ai.v1.ChatStreamRequest.
+ * Use `create(ChatStreamRequestSchema)` to create a new message.
+ */
+export declare const ChatStreamRequestSchema: GenMessage<ChatStreamRequest>;
+
+/**
+ * @generated from message novam.ai.v1.ChatStreamResponse
+ */
+export declare type ChatStreamResponse = Message<"novam.ai.v1.ChatStreamResponse"> & {
+  /**
+   * @generated from oneof novam.ai.v1.ChatStreamResponse.event
+   */
+  event: {
+    /**
+     * More of the reply's text.
+     *
+     * @generated from field: string text = 1;
+     */
+    value: string;
+    case: "text";
+  } | {
+    /**
+     * The finished response; the last event.
+     *
+     * @generated from field: novam.ai.v1.ChatResponse done = 2;
+     */
+    value: ChatResponse;
+    case: "done";
+  } | { case: undefined; value?: undefined };
+};
+
+/**
+ * Describes the message novam.ai.v1.ChatStreamResponse.
+ * Use `create(ChatStreamResponseSchema)` to create a new message.
+ */
+export declare const ChatStreamResponseSchema: GenMessage<ChatStreamResponse>;
 
 /**
  * ChatAction is a screen the reply offers to open.
@@ -279,6 +483,20 @@ export declare type ChatAction = Message<"novam.ai.v1.ChatAction"> & {
    * @generated from field: string spotlight = 3;
    */
   spotlight: string;
+
+  /**
+   * The app opens it straight away, rather than offering a button.
+   *
+   * @generated from field: bool go = 4;
+   */
+  go: boolean;
+
+  /**
+   * Filters for the screen's address.
+   *
+   * @generated from field: map<string, string> query = 5;
+   */
+  query: { [key: string]: string };
 };
 
 /**
@@ -286,6 +504,72 @@ export declare type ChatAction = Message<"novam.ai.v1.ChatAction"> & {
  * Use `create(ChatActionSchema)` to create a new message.
  */
 export declare const ChatActionSchema: GenMessage<ChatAction>;
+
+/**
+ * ChatBlock is part of the app the reply shows inside the conversation. The app fetches its data with the user's
+ * own permissions; the model only names the block and its filters.
+ *
+ * @generated from message novam.ai.v1.ChatBlock
+ */
+export declare type ChatBlock = Message<"novam.ai.v1.ChatBlock"> & {
+  /**
+   * From the block catalog: clients, client, appointments, invoices, invoice, tasks, earnings.
+   *
+   * @generated from field: string kind = 1;
+   */
+  kind: string;
+
+  /**
+   * @generated from field: string title = 2;
+   */
+  title: string;
+
+  /**
+   * The block's filters as a JSON object, e.g. {"status":"overdue"}.
+   *
+   * @generated from field: string query_json = 3;
+   */
+  queryJson: string;
+
+  /**
+   * The full screen with the same filters.
+   *
+   * @generated from field: novam.ai.v1.ChatAction open = 4;
+   */
+  open?: ChatAction;
+};
+
+/**
+ * Describes the message novam.ai.v1.ChatBlock.
+ * Use `create(ChatBlockSchema)` to create a new message.
+ */
+export declare const ChatBlockSchema: GenMessage<ChatBlock>;
+
+/**
+ * ChatTask is a job the user asked the assistant to do, in their words. The caller turns it into a draft that waits
+ * for the user's yes; nothing is done in the chat.
+ *
+ * @generated from message novam.ai.v1.ChatTask
+ */
+export declare type ChatTask = Message<"novam.ai.v1.ChatTask"> & {
+  /**
+   * @generated from field: string words = 1;
+   */
+  words: string;
+
+  /**
+   * bill, book, add_client, message, cancel_booking, move_booking, time_off or expense.
+   *
+   * @generated from field: string job = 2;
+   */
+  job: string;
+};
+
+/**
+ * Describes the message novam.ai.v1.ChatTask.
+ * Use `create(ChatTaskSchema)` to create a new message.
+ */
+export declare const ChatTaskSchema: GenMessage<ChatTask>;
 
 /**
  * ModelChoice is which model answers, and whose key pays for it.
@@ -339,6 +623,16 @@ export declare type ChatResponse = Message<"novam.ai.v1.ChatResponse"> & {
    * @generated from field: repeated novam.ai.v1.ChatAction actions = 3;
    */
   actions: ChatAction[];
+
+  /**
+   * @generated from field: repeated novam.ai.v1.ChatBlock blocks = 4;
+   */
+  blocks: ChatBlock[];
+
+  /**
+   * @generated from field: repeated novam.ai.v1.ChatTask tasks = 5;
+   */
+  tasks: ChatTask[];
 };
 
 /**
@@ -577,6 +871,16 @@ export declare const AIService: GenService<{
     methodKind: "unary";
     input: typeof ChatRequestSchema;
     output: typeof ChatResponseSchema;
+  },
+  /**
+   * Chat, with the reply's text sent as it's written and the whole response last.
+   *
+   * @generated from rpc novam.ai.v1.AIService.ChatStream
+   */
+  chatStream: {
+    methodKind: "server_streaming";
+    input: typeof ChatStreamRequestSchema;
+    output: typeof ChatStreamResponseSchema;
   },
   /**
    * @generated from rpc novam.ai.v1.AIService.Summarize

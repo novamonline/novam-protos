@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	AIService_Chat_FullMethodName            = "/novam.ai.v1.AIService/Chat"
+	AIService_ChatStream_FullMethodName      = "/novam.ai.v1.AIService/ChatStream"
 	AIService_Summarize_FullMethodName       = "/novam.ai.v1.AIService/Summarize"
 	AIService_Advise_FullMethodName          = "/novam.ai.v1.AIService/Advise"
 	AIService_Talk_FullMethodName            = "/novam.ai.v1.AIService/Talk"
@@ -33,6 +34,8 @@ const (
 // AIService provides chat, summarization and one-off written advice.
 type AIServiceClient interface {
 	Chat(ctx context.Context, in *ChatRequest, opts ...grpc.CallOption) (*ChatResponse, error)
+	// Chat, with the reply's text sent as it's written and the whole response last.
+	ChatStream(ctx context.Context, in *ChatStreamRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ChatStreamResponse], error)
 	Summarize(ctx context.Context, in *SummarizeRequest, opts ...grpc.CallOption) (*SummarizeResponse, error)
 	// One piece of written advice from a prompt that carries its own facts, on the model tier the job needs.
 	// Stateless and tool-free: the caller gathers the numbers, the model only writes.
@@ -62,6 +65,25 @@ func (c *aIServiceClient) Chat(ctx context.Context, in *ChatRequest, opts ...grp
 	return out, nil
 }
 
+func (c *aIServiceClient) ChatStream(ctx context.Context, in *ChatStreamRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ChatStreamResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &AIService_ServiceDesc.Streams[0], AIService_ChatStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ChatStreamRequest, ChatStreamResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AIService_ChatStreamClient = grpc.ServerStreamingClient[ChatStreamResponse]
+
 func (c *aIServiceClient) Summarize(ctx context.Context, in *SummarizeRequest, opts ...grpc.CallOption) (*SummarizeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SummarizeResponse)
@@ -84,7 +106,7 @@ func (c *aIServiceClient) Advise(ctx context.Context, in *AdviseRequest, opts ..
 
 func (c *aIServiceClient) Talk(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[TalkRequest, TalkResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &AIService_ServiceDesc.Streams[0], AIService_Talk_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &AIService_ServiceDesc.Streams[1], AIService_Talk_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -112,6 +134,8 @@ func (c *aIServiceClient) GetInstructions(ctx context.Context, in *GetInstructio
 // AIService provides chat, summarization and one-off written advice.
 type AIServiceServer interface {
 	Chat(context.Context, *ChatRequest) (*ChatResponse, error)
+	// Chat, with the reply's text sent as it's written and the whole response last.
+	ChatStream(*ChatStreamRequest, grpc.ServerStreamingServer[ChatStreamResponse]) error
 	Summarize(context.Context, *SummarizeRequest) (*SummarizeResponse, error)
 	// One piece of written advice from a prompt that carries its own facts, on the model tier the job needs.
 	// Stateless and tool-free: the caller gathers the numbers, the model only writes.
@@ -133,6 +157,9 @@ type UnimplementedAIServiceServer struct{}
 
 func (UnimplementedAIServiceServer) Chat(context.Context, *ChatRequest) (*ChatResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Chat not implemented")
+}
+func (UnimplementedAIServiceServer) ChatStream(*ChatStreamRequest, grpc.ServerStreamingServer[ChatStreamResponse]) error {
+	return status.Error(codes.Unimplemented, "method ChatStream not implemented")
 }
 func (UnimplementedAIServiceServer) Summarize(context.Context, *SummarizeRequest) (*SummarizeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Summarize not implemented")
@@ -184,6 +211,17 @@ func _AIService_Chat_Handler(srv interface{}, ctx context.Context, dec func(inte
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _AIService_ChatStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ChatStreamRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(AIServiceServer).ChatStream(m, &grpc.GenericServerStream[ChatStreamRequest, ChatStreamResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type AIService_ChatStreamServer = grpc.ServerStreamingServer[ChatStreamResponse]
 
 func _AIService_Summarize_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SummarizeRequest)
@@ -271,6 +309,11 @@ var AIService_ServiceDesc = grpc.ServiceDesc{
 		},
 	},
 	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ChatStream",
+			Handler:       _AIService_ChatStream_Handler,
+			ServerStreams: true,
+		},
 		{
 			StreamName:    "Talk",
 			Handler:       _AIService_Talk_Handler,

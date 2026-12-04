@@ -418,7 +418,12 @@ type TalkStart struct {
 	VoiceName string `protobuf:"bytes,5,opt,name=voice_name,json=voiceName,proto3" json:"voice_name,omitempty"`
 	// A phone call to the business's number rather than a visitor on its page: the caller's number is already on the
 	// thread, and the turns are found from the caller's voice rather than marked by a button.
-	PhoneCall     bool `protobuf:"varint,6,opt,name=phone_call,json=phoneCall,proto3" json:"phone_call,omitempty"`
+	PhoneCall bool `protobuf:"varint,6,opt,name=phone_call,json=phoneCall,proto3" json:"phone_call,omitempty"`
+	// Which agent talks; unspecified is the Reception agent. The admin assistant needs no thread_id.
+	Agent ChatAgent `protobuf:"varint,7,opt,name=agent,proto3,enum=novam.ai.v1.ChatAgent" json:"agent,omitempty"`
+	// For the admin assistant: where the user is and the screens they can open, as on ChatRequest.
+	Screen        *ScreenContext `protobuf:"bytes,8,opt,name=screen,proto3" json:"screen,omitempty"`
+	Screens       []*Screen      `protobuf:"bytes,9,rep,name=screens,proto3" json:"screens,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -495,6 +500,27 @@ func (x *TalkStart) GetPhoneCall() bool {
 	return false
 }
 
+func (x *TalkStart) GetAgent() ChatAgent {
+	if x != nil {
+		return x.Agent
+	}
+	return ChatAgent_CHAT_AGENT_UNSPECIFIED
+}
+
+func (x *TalkStart) GetScreen() *ScreenContext {
+	if x != nil {
+		return x.Screen
+	}
+	return nil
+}
+
+func (x *TalkStart) GetScreens() []*Screen {
+	if x != nil {
+		return x.Screens
+	}
+	return nil
+}
+
 type TalkResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Event:
@@ -503,6 +529,9 @@ type TalkResponse struct {
 	//	*TalkResponse_Heard
 	//	*TalkResponse_Said
 	//	*TalkResponse_TurnDone
+	//	*TalkResponse_Action
+	//	*TalkResponse_Block
+	//	*TalkResponse_Task
 	Event         isTalkResponse_Event `protobuf_oneof:"event"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -581,6 +610,33 @@ func (x *TalkResponse) GetTurnDone() bool {
 	return false
 }
 
+func (x *TalkResponse) GetAction() *ChatAction {
+	if x != nil {
+		if x, ok := x.Event.(*TalkResponse_Action); ok {
+			return x.Action
+		}
+	}
+	return nil
+}
+
+func (x *TalkResponse) GetBlock() *ChatBlock {
+	if x != nil {
+		if x, ok := x.Event.(*TalkResponse_Block); ok {
+			return x.Block
+		}
+	}
+	return nil
+}
+
+func (x *TalkResponse) GetTask() *ChatTask {
+	if x != nil {
+		if x, ok := x.Event.(*TalkResponse_Task); ok {
+			return x.Task
+		}
+	}
+	return nil
+}
+
 type isTalkResponse_Event interface {
 	isTalkResponse_Event()
 }
@@ -605,6 +661,19 @@ type TalkResponse_TurnDone struct {
 	TurnDone bool `protobuf:"varint,4,opt,name=turn_done,json=turnDone,proto3,oneof"`
 }
 
+type TalkResponse_Action struct {
+	// For the admin assistant: a screen to open, something to show, or a job to draft, as on ChatResponse.
+	Action *ChatAction `protobuf:"bytes,5,opt,name=action,proto3,oneof"`
+}
+
+type TalkResponse_Block struct {
+	Block *ChatBlock `protobuf:"bytes,6,opt,name=block,proto3,oneof"`
+}
+
+type TalkResponse_Task struct {
+	Task *ChatTask `protobuf:"bytes,7,opt,name=task,proto3,oneof"`
+}
+
 func (*TalkResponse_Audio) isTalkResponse_Event() {}
 
 func (*TalkResponse_Heard) isTalkResponse_Event() {}
@@ -612,6 +681,12 @@ func (*TalkResponse_Heard) isTalkResponse_Event() {}
 func (*TalkResponse_Said) isTalkResponse_Event() {}
 
 func (*TalkResponse_TurnDone) isTalkResponse_Event() {}
+
+func (*TalkResponse_Action) isTalkResponse_Event() {}
+
+func (*TalkResponse_Block) isTalkResponse_Event() {}
+
+func (*TalkResponse_Task) isTalkResponse_Event() {}
 
 type ChatRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -624,7 +699,12 @@ type ChatRequest struct {
 	// Which agent answers; unspecified is the admin assistant.
 	Agent ChatAgent `protobuf:"varint,5,opt,name=agent,proto3,enum=novam.ai.v1.ChatAgent" json:"agent,omitempty"`
 	// For the Reception agent: the Front Desk thread the chat belongs to.
-	ThreadId      string `protobuf:"bytes,6,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	ThreadId string `protobuf:"bytes,6,opt,name=thread_id,json=threadId,proto3" json:"thread_id,omitempty"`
+	// For the admin assistant: what the user is looking at. route above stays for older callers.
+	Screen *ScreenContext `protobuf:"bytes,7,opt,name=screen,proto3" json:"screen,omitempty"`
+	// For the admin assistant: the screens this user can open, from the app's own navigation. Empty falls back to
+	// the service's built-in list.
+	Screens       []*Screen `protobuf:"bytes,8,rep,name=screens,proto3" json:"screens,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -701,6 +781,326 @@ func (x *ChatRequest) GetThreadId() string {
 	return ""
 }
 
+func (x *ChatRequest) GetScreen() *ScreenContext {
+	if x != nil {
+		return x.Screen
+	}
+	return nil
+}
+
+func (x *ChatRequest) GetScreens() []*Screen {
+	if x != nil {
+		return x.Screens
+	}
+	return nil
+}
+
+// ScreenContext is what the user is looking at in the admin.
+type ScreenContext struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Route string                 `protobuf:"bytes,1,opt,name=route,proto3" json:"route,omitempty"`
+	// The screen's filters, from its address.
+	Query map[string]string `protobuf:"bytes,2,rep,name=query,proto3" json:"query,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The record open on the screen, e.g. client and its id; empty when none.
+	RecordKind string `protobuf:"bytes,3,opt,name=record_kind,json=recordKind,proto3" json:"record_kind,omitempty"`
+	RecordId   string `protobuf:"bytes,4,opt,name=record_id,json=recordId,proto3" json:"record_id,omitempty"`
+	// How the record reads on screen, e.g. the client's name.
+	RecordLabel   string `protobuf:"bytes,5,opt,name=record_label,json=recordLabel,proto3" json:"record_label,omitempty"`
+	Title         string `protobuf:"bytes,6,opt,name=title,proto3" json:"title,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ScreenContext) Reset() {
+	*x = ScreenContext{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ScreenContext) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ScreenContext) ProtoMessage() {}
+
+func (x *ScreenContext) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ScreenContext.ProtoReflect.Descriptor instead.
+func (*ScreenContext) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ScreenContext) GetRoute() string {
+	if x != nil {
+		return x.Route
+	}
+	return ""
+}
+
+func (x *ScreenContext) GetQuery() map[string]string {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+func (x *ScreenContext) GetRecordKind() string {
+	if x != nil {
+		return x.RecordKind
+	}
+	return ""
+}
+
+func (x *ScreenContext) GetRecordId() string {
+	if x != nil {
+		return x.RecordId
+	}
+	return ""
+}
+
+func (x *ScreenContext) GetRecordLabel() string {
+	if x != nil {
+		return x.RecordLabel
+	}
+	return ""
+}
+
+func (x *ScreenContext) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+// Screen is one screen the assistant can take the user to.
+type Screen struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The route, with $id where a record's id goes, e.g. /clients/$id.
+	Route string `protobuf:"bytes,1,opt,name=route,proto3" json:"route,omitempty"`
+	Label string `protobuf:"bytes,2,opt,name=label,proto3" json:"label,omitempty"`
+	// The navigation section it's under, e.g. Money.
+	Section string `protobuf:"bytes,3,opt,name=section,proto3" json:"section,omitempty"`
+	// The filters it reads from its address, e.g. status.
+	Filters []string `protobuf:"bytes,4,rep,name=filters,proto3" json:"filters,omitempty"`
+	// For a route with $id: the kind of record, e.g. client.
+	RecordKind string `protobuf:"bytes,5,opt,name=record_kind,json=recordKind,proto3" json:"record_kind,omitempty"`
+	// Parts of the screen that can be highlighted.
+	Spotlights    []string `protobuf:"bytes,6,rep,name=spotlights,proto3" json:"spotlights,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Screen) Reset() {
+	*x = Screen{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Screen) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Screen) ProtoMessage() {}
+
+func (x *Screen) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Screen.ProtoReflect.Descriptor instead.
+func (*Screen) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Screen) GetRoute() string {
+	if x != nil {
+		return x.Route
+	}
+	return ""
+}
+
+func (x *Screen) GetLabel() string {
+	if x != nil {
+		return x.Label
+	}
+	return ""
+}
+
+func (x *Screen) GetSection() string {
+	if x != nil {
+		return x.Section
+	}
+	return ""
+}
+
+func (x *Screen) GetFilters() []string {
+	if x != nil {
+		return x.Filters
+	}
+	return nil
+}
+
+func (x *Screen) GetRecordKind() string {
+	if x != nil {
+		return x.RecordKind
+	}
+	return ""
+}
+
+func (x *Screen) GetSpotlights() []string {
+	if x != nil {
+		return x.Spotlights
+	}
+	return nil
+}
+
+type ChatStreamRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Request       *ChatRequest           `protobuf:"bytes,1,opt,name=request,proto3" json:"request,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatStreamRequest) Reset() {
+	*x = ChatStreamRequest{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatStreamRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatStreamRequest) ProtoMessage() {}
+
+func (x *ChatStreamRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatStreamRequest.ProtoReflect.Descriptor instead.
+func (*ChatStreamRequest) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ChatStreamRequest) GetRequest() *ChatRequest {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+type ChatStreamResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*ChatStreamResponse_Text
+	//	*ChatStreamResponse_Done
+	Event         isChatStreamResponse_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatStreamResponse) Reset() {
+	*x = ChatStreamResponse{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatStreamResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatStreamResponse) ProtoMessage() {}
+
+func (x *ChatStreamResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatStreamResponse.ProtoReflect.Descriptor instead.
+func (*ChatStreamResponse) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ChatStreamResponse) GetEvent() isChatStreamResponse_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *ChatStreamResponse) GetText() string {
+	if x != nil {
+		if x, ok := x.Event.(*ChatStreamResponse_Text); ok {
+			return x.Text
+		}
+	}
+	return ""
+}
+
+func (x *ChatStreamResponse) GetDone() *ChatResponse {
+	if x != nil {
+		if x, ok := x.Event.(*ChatStreamResponse_Done); ok {
+			return x.Done
+		}
+	}
+	return nil
+}
+
+type isChatStreamResponse_Event interface {
+	isChatStreamResponse_Event()
+}
+
+type ChatStreamResponse_Text struct {
+	// More of the reply's text.
+	Text string `protobuf:"bytes,1,opt,name=text,proto3,oneof"`
+}
+
+type ChatStreamResponse_Done struct {
+	// The finished response; the last event.
+	Done *ChatResponse `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
+}
+
+func (*ChatStreamResponse_Text) isChatStreamResponse_Event() {}
+
+func (*ChatStreamResponse_Done) isChatStreamResponse_Event() {}
+
 // ChatAction is a screen the reply offers to open.
 type ChatAction struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -708,14 +1108,18 @@ type ChatAction struct {
 	// An admin route from the product map, e.g. /automation/agents.
 	Route string `protobuf:"bytes,2,opt,name=route,proto3" json:"route,omitempty"`
 	// A part of that screen to highlight, e.g. web-chat; empty for none.
-	Spotlight     string `protobuf:"bytes,3,opt,name=spotlight,proto3" json:"spotlight,omitempty"`
+	Spotlight string `protobuf:"bytes,3,opt,name=spotlight,proto3" json:"spotlight,omitempty"`
+	// The app opens it straight away, rather than offering a button.
+	Go bool `protobuf:"varint,4,opt,name=go,proto3" json:"go,omitempty"`
+	// Filters for the screen's address.
+	Query         map[string]string `protobuf:"bytes,5,rep,name=query,proto3" json:"query,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChatAction) Reset() {
 	*x = ChatAction{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[6]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -727,7 +1131,7 @@ func (x *ChatAction) String() string {
 func (*ChatAction) ProtoMessage() {}
 
 func (x *ChatAction) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[6]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -740,7 +1144,7 @@ func (x *ChatAction) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatAction.ProtoReflect.Descriptor instead.
 func (*ChatAction) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{6}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ChatAction) GetLabel() string {
@@ -764,6 +1168,148 @@ func (x *ChatAction) GetSpotlight() string {
 	return ""
 }
 
+func (x *ChatAction) GetGo() bool {
+	if x != nil {
+		return x.Go
+	}
+	return false
+}
+
+func (x *ChatAction) GetQuery() map[string]string {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+// ChatBlock is part of the app the reply shows inside the conversation. The app fetches its data with the user's
+// own permissions; the model only names the block and its filters.
+type ChatBlock struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// From the block catalog: clients, client, appointments, invoices, invoice, tasks, earnings.
+	Kind  string `protobuf:"bytes,1,opt,name=kind,proto3" json:"kind,omitempty"`
+	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// The block's filters as a JSON object, e.g. {"status":"overdue"}.
+	QueryJson string `protobuf:"bytes,3,opt,name=query_json,json=queryJson,proto3" json:"query_json,omitempty"`
+	// The full screen with the same filters.
+	Open          *ChatAction `protobuf:"bytes,4,opt,name=open,proto3" json:"open,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatBlock) Reset() {
+	*x = ChatBlock{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatBlock) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatBlock) ProtoMessage() {}
+
+func (x *ChatBlock) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatBlock.ProtoReflect.Descriptor instead.
+func (*ChatBlock) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ChatBlock) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *ChatBlock) GetTitle() string {
+	if x != nil {
+		return x.Title
+	}
+	return ""
+}
+
+func (x *ChatBlock) GetQueryJson() string {
+	if x != nil {
+		return x.QueryJson
+	}
+	return ""
+}
+
+func (x *ChatBlock) GetOpen() *ChatAction {
+	if x != nil {
+		return x.Open
+	}
+	return nil
+}
+
+// ChatTask is a job the user asked the assistant to do, in their words. The caller turns it into a draft that waits
+// for the user's yes; nothing is done in the chat.
+type ChatTask struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Words string                 `protobuf:"bytes,1,opt,name=words,proto3" json:"words,omitempty"`
+	// bill, book, add_client, message, cancel_booking, move_booking, time_off or expense.
+	Job           string `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ChatTask) Reset() {
+	*x = ChatTask{}
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ChatTask) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ChatTask) ProtoMessage() {}
+
+func (x *ChatTask) ProtoReflect() protoreflect.Message {
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ChatTask.ProtoReflect.Descriptor instead.
+func (*ChatTask) Descriptor() ([]byte, []int) {
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ChatTask) GetWords() string {
+	if x != nil {
+		return x.Words
+	}
+	return ""
+}
+
+func (x *ChatTask) GetJob() string {
+	if x != nil {
+		return x.Job
+	}
+	return ""
+}
+
 // ModelChoice is which model answers, and whose key pays for it.
 type ModelChoice struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -777,7 +1323,7 @@ type ModelChoice struct {
 
 func (x *ModelChoice) Reset() {
 	*x = ModelChoice{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[7]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -789,7 +1335,7 @@ func (x *ModelChoice) String() string {
 func (*ModelChoice) ProtoMessage() {}
 
 func (x *ModelChoice) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[7]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -802,7 +1348,7 @@ func (x *ModelChoice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ModelChoice.ProtoReflect.Descriptor instead.
 func (*ModelChoice) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{7}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ModelChoice) GetProvider() string {
@@ -831,13 +1377,15 @@ type ChatResponse struct {
 	Response      *v11.ChatResponse      `protobuf:"bytes,1,opt,name=response,proto3" json:"response,omitempty"`
 	Source        ChatSource             `protobuf:"varint,2,opt,name=source,proto3,enum=novam.ai.v1.ChatSource" json:"source,omitempty"`
 	Actions       []*ChatAction          `protobuf:"bytes,3,rep,name=actions,proto3" json:"actions,omitempty"`
+	Blocks        []*ChatBlock           `protobuf:"bytes,4,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	Tasks         []*ChatTask            `protobuf:"bytes,5,rep,name=tasks,proto3" json:"tasks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ChatResponse) Reset() {
 	*x = ChatResponse{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[8]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -849,7 +1397,7 @@ func (x *ChatResponse) String() string {
 func (*ChatResponse) ProtoMessage() {}
 
 func (x *ChatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[8]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -862,7 +1410,7 @@ func (x *ChatResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ChatResponse.ProtoReflect.Descriptor instead.
 func (*ChatResponse) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{8}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ChatResponse) GetResponse() *v11.ChatResponse {
@@ -886,6 +1434,20 @@ func (x *ChatResponse) GetActions() []*ChatAction {
 	return nil
 }
 
+func (x *ChatResponse) GetBlocks() []*ChatBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+func (x *ChatResponse) GetTasks() []*ChatTask {
+	if x != nil {
+		return x.Tasks
+	}
+	return nil
+}
+
 type SummarizeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
@@ -896,7 +1458,7 @@ type SummarizeRequest struct {
 
 func (x *SummarizeRequest) Reset() {
 	*x = SummarizeRequest{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[9]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -908,7 +1470,7 @@ func (x *SummarizeRequest) String() string {
 func (*SummarizeRequest) ProtoMessage() {}
 
 func (x *SummarizeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[9]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -921,7 +1483,7 @@ func (x *SummarizeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SummarizeRequest.ProtoReflect.Descriptor instead.
 func (*SummarizeRequest) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{9}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SummarizeRequest) GetText() string {
@@ -947,7 +1509,7 @@ type SummarizeResponse struct {
 
 func (x *SummarizeResponse) Reset() {
 	*x = SummarizeResponse{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[10]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -959,7 +1521,7 @@ func (x *SummarizeResponse) String() string {
 func (*SummarizeResponse) ProtoMessage() {}
 
 func (x *SummarizeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[10]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -972,7 +1534,7 @@ func (x *SummarizeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SummarizeResponse.ProtoReflect.Descriptor instead.
 func (*SummarizeResponse) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{10}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SummarizeResponse) GetSummary() string {
@@ -999,7 +1561,7 @@ type AdviseRequest struct {
 
 func (x *AdviseRequest) Reset() {
 	*x = AdviseRequest{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[11]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1011,7 +1573,7 @@ func (x *AdviseRequest) String() string {
 func (*AdviseRequest) ProtoMessage() {}
 
 func (x *AdviseRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[11]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1024,7 +1586,7 @@ func (x *AdviseRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdviseRequest.ProtoReflect.Descriptor instead.
 func (*AdviseRequest) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{11}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AdviseRequest) GetPrompt() string {
@@ -1074,7 +1636,7 @@ type Image struct {
 
 func (x *Image) Reset() {
 	*x = Image{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[12]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1086,7 +1648,7 @@ func (x *Image) String() string {
 func (*Image) ProtoMessage() {}
 
 func (x *Image) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[12]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1099,7 +1661,7 @@ func (x *Image) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Image.ProtoReflect.Descriptor instead.
 func (*Image) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{12}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Image) GetMimeType() string {
@@ -1125,7 +1687,7 @@ type AdviseResponse struct {
 
 func (x *AdviseResponse) Reset() {
 	*x = AdviseResponse{}
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[13]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1137,7 +1699,7 @@ func (x *AdviseResponse) String() string {
 func (*AdviseResponse) ProtoMessage() {}
 
 func (x *AdviseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[13]
+	mi := &file_novam_ai_v1_ai_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1150,7 +1712,7 @@ func (x *AdviseResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdviseResponse.ProtoReflect.Descriptor instead.
 func (*AdviseResponse) Descriptor() ([]byte, []int) {
-	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{13}
+	return file_novam_ai_v1_ai_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *AdviseResponse) GetText() string {
@@ -1179,7 +1741,7 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\n" +
 	"turn_start\x18\x03 \x01(\bH\x00R\tturnStart\x12\x1b\n" +
 	"\bturn_end\x18\x04 \x01(\bH\x00R\aturnEndB\a\n" +
-	"\x05event\"\x8e\x02\n" +
+	"\x05event\"\x9f\x03\n" +
 	"\tTalkStart\x12<\n" +
 	"\bmetadata\x18\x01 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\x12\x1b\n" +
 	"\tthread_id\x18\x02 \x01(\tR\bthreadId\x12.\n" +
@@ -1188,33 +1750,86 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\n" +
 	"voice_name\x18\x05 \x01(\tR\tvoiceName\x12\x1d\n" +
 	"\n" +
-	"phone_call\x18\x06 \x01(\bR\tphoneCall\"|\n" +
+	"phone_call\x18\x06 \x01(\bR\tphoneCall\x12,\n" +
+	"\x05agent\x18\a \x01(\x0e2\x16.novam.ai.v1.ChatAgentR\x05agent\x122\n" +
+	"\x06screen\x18\b \x01(\v2\x1a.novam.ai.v1.ScreenContextR\x06screen\x12-\n" +
+	"\ascreens\x18\t \x03(\v2\x13.novam.ai.v1.ScreenR\ascreens\"\x8c\x02\n" +
 	"\fTalkResponse\x12\x16\n" +
 	"\x05audio\x18\x01 \x01(\fH\x00R\x05audio\x12\x16\n" +
 	"\x05heard\x18\x02 \x01(\tH\x00R\x05heard\x12\x14\n" +
 	"\x04said\x18\x03 \x01(\tH\x00R\x04said\x12\x1d\n" +
-	"\tturn_done\x18\x04 \x01(\bH\x00R\bturnDoneB\a\n" +
-	"\x05event\"\x98\x02\n" +
+	"\tturn_done\x18\x04 \x01(\bH\x00R\bturnDone\x121\n" +
+	"\x06action\x18\x05 \x01(\v2\x17.novam.ai.v1.ChatActionH\x00R\x06action\x12.\n" +
+	"\x05block\x18\x06 \x01(\v2\x16.novam.ai.v1.ChatBlockH\x00R\x05block\x12+\n" +
+	"\x04task\x18\a \x01(\v2\x15.novam.ai.v1.ChatTaskH\x00R\x04taskB\a\n" +
+	"\x05event\"\xfb\x02\n" +
 	"\vChatRequest\x12:\n" +
 	"\bmessages\x18\x01 \x03(\v2\x1e.novam.entities.v1.ChatMessageR\bmessages\x12<\n" +
 	"\bmetadata\x18\x02 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\x12.\n" +
 	"\x05model\x18\x03 \x01(\v2\x18.novam.ai.v1.ModelChoiceR\x05model\x12\x14\n" +
 	"\x05route\x18\x04 \x01(\tR\x05route\x12,\n" +
 	"\x05agent\x18\x05 \x01(\x0e2\x16.novam.ai.v1.ChatAgentR\x05agent\x12\x1b\n" +
-	"\tthread_id\x18\x06 \x01(\tR\bthreadId\"V\n" +
+	"\tthread_id\x18\x06 \x01(\tR\bthreadId\x122\n" +
+	"\x06screen\x18\a \x01(\v2\x1a.novam.ai.v1.ScreenContextR\x06screen\x12-\n" +
+	"\ascreens\x18\b \x03(\v2\x13.novam.ai.v1.ScreenR\ascreens\"\x93\x02\n" +
+	"\rScreenContext\x12\x14\n" +
+	"\x05route\x18\x01 \x01(\tR\x05route\x12;\n" +
+	"\x05query\x18\x02 \x03(\v2%.novam.ai.v1.ScreenContext.QueryEntryR\x05query\x12\x1f\n" +
+	"\vrecord_kind\x18\x03 \x01(\tR\n" +
+	"recordKind\x12\x1b\n" +
+	"\trecord_id\x18\x04 \x01(\tR\brecordId\x12!\n" +
+	"\frecord_label\x18\x05 \x01(\tR\vrecordLabel\x12\x14\n" +
+	"\x05title\x18\x06 \x01(\tR\x05title\x1a8\n" +
+	"\n" +
+	"QueryEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa9\x01\n" +
+	"\x06Screen\x12\x14\n" +
+	"\x05route\x18\x01 \x01(\tR\x05route\x12\x14\n" +
+	"\x05label\x18\x02 \x01(\tR\x05label\x12\x18\n" +
+	"\asection\x18\x03 \x01(\tR\asection\x12\x18\n" +
+	"\afilters\x18\x04 \x03(\tR\afilters\x12\x1f\n" +
+	"\vrecord_kind\x18\x05 \x01(\tR\n" +
+	"recordKind\x12\x1e\n" +
+	"\n" +
+	"spotlights\x18\x06 \x03(\tR\n" +
+	"spotlights\"G\n" +
+	"\x11ChatStreamRequest\x122\n" +
+	"\arequest\x18\x01 \x01(\v2\x18.novam.ai.v1.ChatRequestR\arequest\"d\n" +
+	"\x12ChatStreamResponse\x12\x14\n" +
+	"\x04text\x18\x01 \x01(\tH\x00R\x04text\x12/\n" +
+	"\x04done\x18\x02 \x01(\v2\x19.novam.ai.v1.ChatResponseH\x00R\x04doneB\a\n" +
+	"\x05event\"\xda\x01\n" +
 	"\n" +
 	"ChatAction\x12\x14\n" +
 	"\x05label\x18\x01 \x01(\tR\x05label\x12\x14\n" +
 	"\x05route\x18\x02 \x01(\tR\x05route\x12\x1c\n" +
-	"\tspotlight\x18\x03 \x01(\tR\tspotlight\"X\n" +
+	"\tspotlight\x18\x03 \x01(\tR\tspotlight\x12\x0e\n" +
+	"\x02go\x18\x04 \x01(\bR\x02go\x128\n" +
+	"\x05query\x18\x05 \x03(\v2\".novam.ai.v1.ChatAction.QueryEntryR\x05query\x1a8\n" +
+	"\n" +
+	"QueryEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x81\x01\n" +
+	"\tChatBlock\x12\x12\n" +
+	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x14\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1d\n" +
+	"\n" +
+	"query_json\x18\x03 \x01(\tR\tqueryJson\x12+\n" +
+	"\x04open\x18\x04 \x01(\v2\x17.novam.ai.v1.ChatActionR\x04open\"2\n" +
+	"\bChatTask\x12\x14\n" +
+	"\x05words\x18\x01 \x01(\tR\x05words\x12\x10\n" +
+	"\x03job\x18\x02 \x01(\tR\x03job\"X\n" +
 	"\vModelChoice\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x14\n" +
 	"\x05model\x18\x02 \x01(\tR\x05model\x12\x17\n" +
-	"\aapi_key\x18\x03 \x01(\tR\x06apiKey\"\xaf\x01\n" +
+	"\aapi_key\x18\x03 \x01(\tR\x06apiKey\"\x8c\x02\n" +
 	"\fChatResponse\x12;\n" +
 	"\bresponse\x18\x01 \x01(\v2\x1f.novam.entities.v1.ChatResponseR\bresponse\x12/\n" +
 	"\x06source\x18\x02 \x01(\x0e2\x17.novam.ai.v1.ChatSourceR\x06source\x121\n" +
-	"\aactions\x18\x03 \x03(\v2\x17.novam.ai.v1.ChatActionR\aactions\"d\n" +
+	"\aactions\x18\x03 \x03(\v2\x17.novam.ai.v1.ChatActionR\aactions\x12.\n" +
+	"\x06blocks\x18\x04 \x03(\v2\x16.novam.ai.v1.ChatBlockR\x06blocks\x12+\n" +
+	"\x05tasks\x18\x05 \x03(\v2\x15.novam.ai.v1.ChatTaskR\x05tasks\"d\n" +
 	"\x10SummarizeRequest\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12<\n" +
 	"\bmetadata\x18\x02 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\"-\n" +
@@ -1244,9 +1859,11 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\x16MODEL_TIER_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fMODEL_TIER_FAST\x10\x01\x12\x17\n" +
 	"\x13MODEL_TIER_STANDARD\x10\x02\x12\x13\n" +
-	"\x0fMODEL_TIER_DEEP\x10\x032\xf6\x02\n" +
+	"\x0fMODEL_TIER_DEEP\x10\x032\xc7\x03\n" +
 	"\tAIService\x12;\n" +
-	"\x04Chat\x12\x18.novam.ai.v1.ChatRequest\x1a\x19.novam.ai.v1.ChatResponse\x12J\n" +
+	"\x04Chat\x12\x18.novam.ai.v1.ChatRequest\x1a\x19.novam.ai.v1.ChatResponse\x12O\n" +
+	"\n" +
+	"ChatStream\x12\x1e.novam.ai.v1.ChatStreamRequest\x1a\x1f.novam.ai.v1.ChatStreamResponse0\x01\x12J\n" +
 	"\tSummarize\x12\x1d.novam.ai.v1.SummarizeRequest\x1a\x1e.novam.ai.v1.SummarizeResponse\x12A\n" +
 	"\x06Advise\x12\x1a.novam.ai.v1.AdviseRequest\x1a\x1b.novam.ai.v1.AdviseResponse\x12?\n" +
 	"\x04Talk\x12\x18.novam.ai.v1.TalkRequest\x1a\x19.novam.ai.v1.TalkResponse(\x010\x01\x12\\\n" +
@@ -1265,7 +1882,7 @@ func file_novam_ai_v1_ai_service_proto_rawDescGZIP() []byte {
 }
 
 var file_novam_ai_v1_ai_service_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_novam_ai_v1_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_novam_ai_v1_ai_service_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_novam_ai_v1_ai_service_proto_goTypes = []any{
 	(ChatAgent)(0),                  // 0: novam.ai.v1.ChatAgent
 	(ChatSource)(0),                 // 1: novam.ai.v1.ChatSource
@@ -1276,51 +1893,76 @@ var file_novam_ai_v1_ai_service_proto_goTypes = []any{
 	(*TalkStart)(nil),               // 6: novam.ai.v1.TalkStart
 	(*TalkResponse)(nil),            // 7: novam.ai.v1.TalkResponse
 	(*ChatRequest)(nil),             // 8: novam.ai.v1.ChatRequest
-	(*ChatAction)(nil),              // 9: novam.ai.v1.ChatAction
-	(*ModelChoice)(nil),             // 10: novam.ai.v1.ModelChoice
-	(*ChatResponse)(nil),            // 11: novam.ai.v1.ChatResponse
-	(*SummarizeRequest)(nil),        // 12: novam.ai.v1.SummarizeRequest
-	(*SummarizeResponse)(nil),       // 13: novam.ai.v1.SummarizeResponse
-	(*AdviseRequest)(nil),           // 14: novam.ai.v1.AdviseRequest
-	(*Image)(nil),                   // 15: novam.ai.v1.Image
-	(*AdviseResponse)(nil),          // 16: novam.ai.v1.AdviseResponse
-	(*v1.RequestMetadata)(nil),      // 17: novam.common.v1.RequestMetadata
-	(*v11.ChatMessage)(nil),         // 18: novam.entities.v1.ChatMessage
-	(*v11.ChatResponse)(nil),        // 19: novam.entities.v1.ChatResponse
+	(*ScreenContext)(nil),           // 9: novam.ai.v1.ScreenContext
+	(*Screen)(nil),                  // 10: novam.ai.v1.Screen
+	(*ChatStreamRequest)(nil),       // 11: novam.ai.v1.ChatStreamRequest
+	(*ChatStreamResponse)(nil),      // 12: novam.ai.v1.ChatStreamResponse
+	(*ChatAction)(nil),              // 13: novam.ai.v1.ChatAction
+	(*ChatBlock)(nil),               // 14: novam.ai.v1.ChatBlock
+	(*ChatTask)(nil),                // 15: novam.ai.v1.ChatTask
+	(*ModelChoice)(nil),             // 16: novam.ai.v1.ModelChoice
+	(*ChatResponse)(nil),            // 17: novam.ai.v1.ChatResponse
+	(*SummarizeRequest)(nil),        // 18: novam.ai.v1.SummarizeRequest
+	(*SummarizeResponse)(nil),       // 19: novam.ai.v1.SummarizeResponse
+	(*AdviseRequest)(nil),           // 20: novam.ai.v1.AdviseRequest
+	(*Image)(nil),                   // 21: novam.ai.v1.Image
+	(*AdviseResponse)(nil),          // 22: novam.ai.v1.AdviseResponse
+	nil,                             // 23: novam.ai.v1.ScreenContext.QueryEntry
+	nil,                             // 24: novam.ai.v1.ChatAction.QueryEntry
+	(*v1.RequestMetadata)(nil),      // 25: novam.common.v1.RequestMetadata
+	(*v11.ChatMessage)(nil),         // 26: novam.entities.v1.ChatMessage
+	(*v11.ChatResponse)(nil),        // 27: novam.entities.v1.ChatResponse
 }
 var file_novam_ai_v1_ai_service_proto_depIdxs = []int32{
 	0,  // 0: novam.ai.v1.GetInstructionsRequest.agent:type_name -> novam.ai.v1.ChatAgent
 	6,  // 1: novam.ai.v1.TalkRequest.start:type_name -> novam.ai.v1.TalkStart
-	17, // 2: novam.ai.v1.TalkStart.metadata:type_name -> novam.common.v1.RequestMetadata
-	10, // 3: novam.ai.v1.TalkStart.model:type_name -> novam.ai.v1.ModelChoice
-	18, // 4: novam.ai.v1.TalkStart.history:type_name -> novam.entities.v1.ChatMessage
-	18, // 5: novam.ai.v1.ChatRequest.messages:type_name -> novam.entities.v1.ChatMessage
-	17, // 6: novam.ai.v1.ChatRequest.metadata:type_name -> novam.common.v1.RequestMetadata
-	10, // 7: novam.ai.v1.ChatRequest.model:type_name -> novam.ai.v1.ModelChoice
-	0,  // 8: novam.ai.v1.ChatRequest.agent:type_name -> novam.ai.v1.ChatAgent
-	19, // 9: novam.ai.v1.ChatResponse.response:type_name -> novam.entities.v1.ChatResponse
-	1,  // 10: novam.ai.v1.ChatResponse.source:type_name -> novam.ai.v1.ChatSource
-	9,  // 11: novam.ai.v1.ChatResponse.actions:type_name -> novam.ai.v1.ChatAction
-	17, // 12: novam.ai.v1.SummarizeRequest.metadata:type_name -> novam.common.v1.RequestMetadata
-	17, // 13: novam.ai.v1.AdviseRequest.metadata:type_name -> novam.common.v1.RequestMetadata
-	2,  // 14: novam.ai.v1.AdviseRequest.tier:type_name -> novam.ai.v1.ModelTier
-	10, // 15: novam.ai.v1.AdviseRequest.model:type_name -> novam.ai.v1.ModelChoice
-	15, // 16: novam.ai.v1.AdviseRequest.images:type_name -> novam.ai.v1.Image
-	8,  // 17: novam.ai.v1.AIService.Chat:input_type -> novam.ai.v1.ChatRequest
-	12, // 18: novam.ai.v1.AIService.Summarize:input_type -> novam.ai.v1.SummarizeRequest
-	14, // 19: novam.ai.v1.AIService.Advise:input_type -> novam.ai.v1.AdviseRequest
-	5,  // 20: novam.ai.v1.AIService.Talk:input_type -> novam.ai.v1.TalkRequest
-	3,  // 21: novam.ai.v1.AIService.GetInstructions:input_type -> novam.ai.v1.GetInstructionsRequest
-	11, // 22: novam.ai.v1.AIService.Chat:output_type -> novam.ai.v1.ChatResponse
-	13, // 23: novam.ai.v1.AIService.Summarize:output_type -> novam.ai.v1.SummarizeResponse
-	16, // 24: novam.ai.v1.AIService.Advise:output_type -> novam.ai.v1.AdviseResponse
-	7,  // 25: novam.ai.v1.AIService.Talk:output_type -> novam.ai.v1.TalkResponse
-	4,  // 26: novam.ai.v1.AIService.GetInstructions:output_type -> novam.ai.v1.GetInstructionsResponse
-	22, // [22:27] is the sub-list for method output_type
-	17, // [17:22] is the sub-list for method input_type
-	17, // [17:17] is the sub-list for extension type_name
-	17, // [17:17] is the sub-list for extension extendee
-	0,  // [0:17] is the sub-list for field type_name
+	25, // 2: novam.ai.v1.TalkStart.metadata:type_name -> novam.common.v1.RequestMetadata
+	16, // 3: novam.ai.v1.TalkStart.model:type_name -> novam.ai.v1.ModelChoice
+	26, // 4: novam.ai.v1.TalkStart.history:type_name -> novam.entities.v1.ChatMessage
+	0,  // 5: novam.ai.v1.TalkStart.agent:type_name -> novam.ai.v1.ChatAgent
+	9,  // 6: novam.ai.v1.TalkStart.screen:type_name -> novam.ai.v1.ScreenContext
+	10, // 7: novam.ai.v1.TalkStart.screens:type_name -> novam.ai.v1.Screen
+	13, // 8: novam.ai.v1.TalkResponse.action:type_name -> novam.ai.v1.ChatAction
+	14, // 9: novam.ai.v1.TalkResponse.block:type_name -> novam.ai.v1.ChatBlock
+	15, // 10: novam.ai.v1.TalkResponse.task:type_name -> novam.ai.v1.ChatTask
+	26, // 11: novam.ai.v1.ChatRequest.messages:type_name -> novam.entities.v1.ChatMessage
+	25, // 12: novam.ai.v1.ChatRequest.metadata:type_name -> novam.common.v1.RequestMetadata
+	16, // 13: novam.ai.v1.ChatRequest.model:type_name -> novam.ai.v1.ModelChoice
+	0,  // 14: novam.ai.v1.ChatRequest.agent:type_name -> novam.ai.v1.ChatAgent
+	9,  // 15: novam.ai.v1.ChatRequest.screen:type_name -> novam.ai.v1.ScreenContext
+	10, // 16: novam.ai.v1.ChatRequest.screens:type_name -> novam.ai.v1.Screen
+	23, // 17: novam.ai.v1.ScreenContext.query:type_name -> novam.ai.v1.ScreenContext.QueryEntry
+	8,  // 18: novam.ai.v1.ChatStreamRequest.request:type_name -> novam.ai.v1.ChatRequest
+	17, // 19: novam.ai.v1.ChatStreamResponse.done:type_name -> novam.ai.v1.ChatResponse
+	24, // 20: novam.ai.v1.ChatAction.query:type_name -> novam.ai.v1.ChatAction.QueryEntry
+	13, // 21: novam.ai.v1.ChatBlock.open:type_name -> novam.ai.v1.ChatAction
+	27, // 22: novam.ai.v1.ChatResponse.response:type_name -> novam.entities.v1.ChatResponse
+	1,  // 23: novam.ai.v1.ChatResponse.source:type_name -> novam.ai.v1.ChatSource
+	13, // 24: novam.ai.v1.ChatResponse.actions:type_name -> novam.ai.v1.ChatAction
+	14, // 25: novam.ai.v1.ChatResponse.blocks:type_name -> novam.ai.v1.ChatBlock
+	15, // 26: novam.ai.v1.ChatResponse.tasks:type_name -> novam.ai.v1.ChatTask
+	25, // 27: novam.ai.v1.SummarizeRequest.metadata:type_name -> novam.common.v1.RequestMetadata
+	25, // 28: novam.ai.v1.AdviseRequest.metadata:type_name -> novam.common.v1.RequestMetadata
+	2,  // 29: novam.ai.v1.AdviseRequest.tier:type_name -> novam.ai.v1.ModelTier
+	16, // 30: novam.ai.v1.AdviseRequest.model:type_name -> novam.ai.v1.ModelChoice
+	21, // 31: novam.ai.v1.AdviseRequest.images:type_name -> novam.ai.v1.Image
+	8,  // 32: novam.ai.v1.AIService.Chat:input_type -> novam.ai.v1.ChatRequest
+	11, // 33: novam.ai.v1.AIService.ChatStream:input_type -> novam.ai.v1.ChatStreamRequest
+	18, // 34: novam.ai.v1.AIService.Summarize:input_type -> novam.ai.v1.SummarizeRequest
+	20, // 35: novam.ai.v1.AIService.Advise:input_type -> novam.ai.v1.AdviseRequest
+	5,  // 36: novam.ai.v1.AIService.Talk:input_type -> novam.ai.v1.TalkRequest
+	3,  // 37: novam.ai.v1.AIService.GetInstructions:input_type -> novam.ai.v1.GetInstructionsRequest
+	17, // 38: novam.ai.v1.AIService.Chat:output_type -> novam.ai.v1.ChatResponse
+	12, // 39: novam.ai.v1.AIService.ChatStream:output_type -> novam.ai.v1.ChatStreamResponse
+	19, // 40: novam.ai.v1.AIService.Summarize:output_type -> novam.ai.v1.SummarizeResponse
+	22, // 41: novam.ai.v1.AIService.Advise:output_type -> novam.ai.v1.AdviseResponse
+	7,  // 42: novam.ai.v1.AIService.Talk:output_type -> novam.ai.v1.TalkResponse
+	4,  // 43: novam.ai.v1.AIService.GetInstructions:output_type -> novam.ai.v1.GetInstructionsResponse
+	38, // [38:44] is the sub-list for method output_type
+	32, // [32:38] is the sub-list for method input_type
+	32, // [32:32] is the sub-list for extension type_name
+	32, // [32:32] is the sub-list for extension extendee
+	0,  // [0:32] is the sub-list for field type_name
 }
 
 func init() { file_novam_ai_v1_ai_service_proto_init() }
@@ -1339,6 +1981,13 @@ func file_novam_ai_v1_ai_service_proto_init() {
 		(*TalkResponse_Heard)(nil),
 		(*TalkResponse_Said)(nil),
 		(*TalkResponse_TurnDone)(nil),
+		(*TalkResponse_Action)(nil),
+		(*TalkResponse_Block)(nil),
+		(*TalkResponse_Task)(nil),
+	}
+	file_novam_ai_v1_ai_service_proto_msgTypes[9].OneofWrappers = []any{
+		(*ChatStreamResponse_Text)(nil),
+		(*ChatStreamResponse_Done)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1346,7 +1995,7 @@ func file_novam_ai_v1_ai_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_novam_ai_v1_ai_service_proto_rawDesc), len(file_novam_ai_v1_ai_service_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   14,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
