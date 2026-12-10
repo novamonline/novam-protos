@@ -1679,8 +1679,12 @@ func (x *Image) GetData() []byte {
 }
 
 type AdviseResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Text          string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Text  string                 `protobuf:"bytes,1,opt,name=text,proto3" json:"text,omitempty"`
+	// The tokens the answer took, for what it cost.
+	Usage *v11.TokenUsage `protobuf:"bytes,2,opt,name=usage,proto3" json:"usage,omitempty"`
+	// The provider it ran on: anthropic, gemini or openai.
+	Provider      string `protobuf:"bytes,3,opt,name=provider,proto3" json:"provider,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1718,6 +1722,20 @@ func (*AdviseResponse) Descriptor() ([]byte, []int) {
 func (x *AdviseResponse) GetText() string {
 	if x != nil {
 		return x.Text
+	}
+	return ""
+}
+
+func (x *AdviseResponse) GetUsage() *v11.TokenUsage {
+	if x != nil {
+		return x.Usage
+	}
+	return nil
+}
+
+func (x *AdviseResponse) GetProvider() string {
+	if x != nil {
+		return x.Provider
 	}
 	return ""
 }
@@ -1843,9 +1861,11 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\x06images\x18\x05 \x03(\v2\x12.novam.ai.v1.ImageR\x06images\"8\n" +
 	"\x05Image\x12\x1b\n" +
 	"\tmime_type\x18\x01 \x01(\tR\bmimeType\x12\x12\n" +
-	"\x04data\x18\x02 \x01(\fR\x04data\"$\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"u\n" +
 	"\x0eAdviseResponse\x12\x12\n" +
-	"\x04text\x18\x01 \x01(\tR\x04text*[\n" +
+	"\x04text\x18\x01 \x01(\tR\x04text\x123\n" +
+	"\x05usage\x18\x02 \x01(\v2\x1d.novam.entities.v1.TokenUsageR\x05usage\x12\x1a\n" +
+	"\bprovider\x18\x03 \x01(\tR\bprovider*[\n" +
 	"\tChatAgent\x12\x1a\n" +
 	"\x16CHAT_AGENT_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14CHAT_AGENT_ASSISTANT\x10\x01\x12\x18\n" +
@@ -1912,6 +1932,7 @@ var file_novam_ai_v1_ai_service_proto_goTypes = []any{
 	(*v1.RequestMetadata)(nil),      // 25: novam.common.v1.RequestMetadata
 	(*v11.ChatMessage)(nil),         // 26: novam.entities.v1.ChatMessage
 	(*v11.ChatResponse)(nil),        // 27: novam.entities.v1.ChatResponse
+	(*v11.TokenUsage)(nil),          // 28: novam.entities.v1.TokenUsage
 }
 var file_novam_ai_v1_ai_service_proto_depIdxs = []int32{
 	0,  // 0: novam.ai.v1.GetInstructionsRequest.agent:type_name -> novam.ai.v1.ChatAgent
@@ -1946,23 +1967,24 @@ var file_novam_ai_v1_ai_service_proto_depIdxs = []int32{
 	2,  // 29: novam.ai.v1.AdviseRequest.tier:type_name -> novam.ai.v1.ModelTier
 	16, // 30: novam.ai.v1.AdviseRequest.model:type_name -> novam.ai.v1.ModelChoice
 	21, // 31: novam.ai.v1.AdviseRequest.images:type_name -> novam.ai.v1.Image
-	8,  // 32: novam.ai.v1.AIService.Chat:input_type -> novam.ai.v1.ChatRequest
-	11, // 33: novam.ai.v1.AIService.ChatStream:input_type -> novam.ai.v1.ChatStreamRequest
-	18, // 34: novam.ai.v1.AIService.Summarize:input_type -> novam.ai.v1.SummarizeRequest
-	20, // 35: novam.ai.v1.AIService.Advise:input_type -> novam.ai.v1.AdviseRequest
-	5,  // 36: novam.ai.v1.AIService.Talk:input_type -> novam.ai.v1.TalkRequest
-	3,  // 37: novam.ai.v1.AIService.GetInstructions:input_type -> novam.ai.v1.GetInstructionsRequest
-	17, // 38: novam.ai.v1.AIService.Chat:output_type -> novam.ai.v1.ChatResponse
-	12, // 39: novam.ai.v1.AIService.ChatStream:output_type -> novam.ai.v1.ChatStreamResponse
-	19, // 40: novam.ai.v1.AIService.Summarize:output_type -> novam.ai.v1.SummarizeResponse
-	22, // 41: novam.ai.v1.AIService.Advise:output_type -> novam.ai.v1.AdviseResponse
-	7,  // 42: novam.ai.v1.AIService.Talk:output_type -> novam.ai.v1.TalkResponse
-	4,  // 43: novam.ai.v1.AIService.GetInstructions:output_type -> novam.ai.v1.GetInstructionsResponse
-	38, // [38:44] is the sub-list for method output_type
-	32, // [32:38] is the sub-list for method input_type
-	32, // [32:32] is the sub-list for extension type_name
-	32, // [32:32] is the sub-list for extension extendee
-	0,  // [0:32] is the sub-list for field type_name
+	28, // 32: novam.ai.v1.AdviseResponse.usage:type_name -> novam.entities.v1.TokenUsage
+	8,  // 33: novam.ai.v1.AIService.Chat:input_type -> novam.ai.v1.ChatRequest
+	11, // 34: novam.ai.v1.AIService.ChatStream:input_type -> novam.ai.v1.ChatStreamRequest
+	18, // 35: novam.ai.v1.AIService.Summarize:input_type -> novam.ai.v1.SummarizeRequest
+	20, // 36: novam.ai.v1.AIService.Advise:input_type -> novam.ai.v1.AdviseRequest
+	5,  // 37: novam.ai.v1.AIService.Talk:input_type -> novam.ai.v1.TalkRequest
+	3,  // 38: novam.ai.v1.AIService.GetInstructions:input_type -> novam.ai.v1.GetInstructionsRequest
+	17, // 39: novam.ai.v1.AIService.Chat:output_type -> novam.ai.v1.ChatResponse
+	12, // 40: novam.ai.v1.AIService.ChatStream:output_type -> novam.ai.v1.ChatStreamResponse
+	19, // 41: novam.ai.v1.AIService.Summarize:output_type -> novam.ai.v1.SummarizeResponse
+	22, // 42: novam.ai.v1.AIService.Advise:output_type -> novam.ai.v1.AdviseResponse
+	7,  // 43: novam.ai.v1.AIService.Talk:output_type -> novam.ai.v1.TalkResponse
+	4,  // 44: novam.ai.v1.AIService.GetInstructions:output_type -> novam.ai.v1.GetInstructionsResponse
+	39, // [39:45] is the sub-list for method output_type
+	33, // [33:39] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_novam_ai_v1_ai_service_proto_init() }

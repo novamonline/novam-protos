@@ -5,7 +5,7 @@
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import type { Message } from "@bufbuild/protobuf";
 import type { RequestMetadata } from "../../common/v1/common_pb.js";
-import type { ChatMessage, ChatResponse as ChatResponse$1 } from "../../entities/v1/ai_pb.js";
+import type { ChatMessage, ChatResponse as ChatResponse$1, TokenUsage } from "../../entities/v1/ai_pb.js";
 
 /**
  * Describes the file novam/ai/v1/ai_service.proto.
@@ -755,6 +755,20 @@ export declare type AdviseResponse = Message<"novam.ai.v1.AdviseResponse"> & {
    * @generated from field: string text = 1;
    */
   text: string;
+
+  /**
+   * The tokens the answer took, for what it cost.
+   *
+   * @generated from field: novam.entities.v1.TokenUsage usage = 2;
+   */
+  usage?: TokenUsage;
+
+  /**
+   * The provider it ran on: anthropic, gemini or openai.
+   *
+   * @generated from field: string provider = 3;
+   */
+  provider: string;
 };
 
 /**

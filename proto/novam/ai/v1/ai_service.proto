@@ -250,4 +250,8 @@ message Image {
 
 message AdviseResponse {
   string text = 1;
+  // The tokens the answer took, for what it cost.
+  novam.entities.v1.TokenUsage usage = 2;
+  // The provider it ran on: anthropic, gemini or openai.
+  string provider = 3;
 }
