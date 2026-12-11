@@ -1,0 +1,10 @@
+# Workflows pin actions to commits; this proposes their updates, in one pull request a week.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
