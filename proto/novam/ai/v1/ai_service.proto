@@ -101,6 +101,9 @@ message ChatRequest {
   // For the admin assistant: the screens this user can open, from the app's own navigation. Empty falls back to
   // the service's built-in list.
   repeated Screen screens = 8;
+  // The feature asking, e.g. assistant: the engine records the reply's cost under it in the business's AI usage.
+  // Empty records nothing.
+  string feature = 9;
 }
 
 // ScreenContext is what the user is looking at in the admin.
@@ -239,6 +242,9 @@ message AdviseRequest {
   ModelChoice model = 4;
   // Pictures the prompt is about, such as a photo of a price sheet or a notebook page to read; none for text only.
   repeated Image images = 5;
+  // The feature asking, e.g. front_desk_draft: the engine records the answer's cost under it in the business's AI
+  // usage. Empty records nothing.
+  string feature = 6;
 }
 
 // Image is one picture sent to the model.

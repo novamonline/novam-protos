@@ -301,6 +301,14 @@ export declare type ChatRequest = Message<"novam.ai.v1.ChatRequest"> & {
    * @generated from field: repeated novam.ai.v1.Screen screens = 8;
    */
   screens: Screen[];
+
+  /**
+   * The feature asking, e.g. assistant: the engine records the reply's cost under it in the business's AI usage.
+   * Empty records nothing.
+   *
+   * @generated from field: string feature = 9;
+   */
+  feature: string;
 };
 
 /**
@@ -714,6 +722,14 @@ export declare type AdviseRequest = Message<"novam.ai.v1.AdviseRequest"> & {
    * @generated from field: repeated novam.ai.v1.Image images = 5;
    */
   images: Image[];
+
+  /**
+   * The feature asking, e.g. front_desk_draft: the engine records the answer's cost under it in the business's AI
+   * usage. Empty records nothing.
+   *
+   * @generated from field: string feature = 6;
+   */
+  feature: string;
 };
 
 /**

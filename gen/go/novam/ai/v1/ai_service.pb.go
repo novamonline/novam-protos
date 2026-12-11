@@ -704,7 +704,10 @@ type ChatRequest struct {
 	Screen *ScreenContext `protobuf:"bytes,7,opt,name=screen,proto3" json:"screen,omitempty"`
 	// For the admin assistant: the screens this user can open, from the app's own navigation. Empty falls back to
 	// the service's built-in list.
-	Screens       []*Screen `protobuf:"bytes,8,rep,name=screens,proto3" json:"screens,omitempty"`
+	Screens []*Screen `protobuf:"bytes,8,rep,name=screens,proto3" json:"screens,omitempty"`
+	// The feature asking, e.g. assistant: the engine records the reply's cost under it in the business's AI usage.
+	// Empty records nothing.
+	Feature       string `protobuf:"bytes,9,opt,name=feature,proto3" json:"feature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -793,6 +796,13 @@ func (x *ChatRequest) GetScreens() []*Screen {
 		return x.Screens
 	}
 	return nil
+}
+
+func (x *ChatRequest) GetFeature() string {
+	if x != nil {
+		return x.Feature
+	}
+	return ""
 }
 
 // ScreenContext is what the user is looking at in the admin.
@@ -1554,7 +1564,10 @@ type AdviseRequest struct {
 	// The business's model choice; unset uses the service's default provider at the tier.
 	Model *ModelChoice `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
 	// Pictures the prompt is about, such as a photo of a price sheet or a notebook page to read; none for text only.
-	Images        []*Image `protobuf:"bytes,5,rep,name=images,proto3" json:"images,omitempty"`
+	Images []*Image `protobuf:"bytes,5,rep,name=images,proto3" json:"images,omitempty"`
+	// The feature asking, e.g. front_desk_draft: the engine records the answer's cost under it in the business's AI
+	// usage. Empty records nothing.
+	Feature       string `protobuf:"bytes,6,opt,name=feature,proto3" json:"feature,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1622,6 +1635,13 @@ func (x *AdviseRequest) GetImages() []*Image {
 		return x.Images
 	}
 	return nil
+}
+
+func (x *AdviseRequest) GetFeature() string {
+	if x != nil {
+		return x.Feature
+	}
+	return ""
 }
 
 // Image is one picture sent to the model.
@@ -1780,7 +1800,7 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\x06action\x18\x05 \x01(\v2\x17.novam.ai.v1.ChatActionH\x00R\x06action\x12.\n" +
 	"\x05block\x18\x06 \x01(\v2\x16.novam.ai.v1.ChatBlockH\x00R\x05block\x12+\n" +
 	"\x04task\x18\a \x01(\v2\x15.novam.ai.v1.ChatTaskH\x00R\x04taskB\a\n" +
-	"\x05event\"\xfb\x02\n" +
+	"\x05event\"\x95\x03\n" +
 	"\vChatRequest\x12:\n" +
 	"\bmessages\x18\x01 \x03(\v2\x1e.novam.entities.v1.ChatMessageR\bmessages\x12<\n" +
 	"\bmetadata\x18\x02 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\x12.\n" +
@@ -1789,7 +1809,8 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\x05agent\x18\x05 \x01(\x0e2\x16.novam.ai.v1.ChatAgentR\x05agent\x12\x1b\n" +
 	"\tthread_id\x18\x06 \x01(\tR\bthreadId\x122\n" +
 	"\x06screen\x18\a \x01(\v2\x1a.novam.ai.v1.ScreenContextR\x06screen\x12-\n" +
-	"\ascreens\x18\b \x03(\v2\x13.novam.ai.v1.ScreenR\ascreens\"\x93\x02\n" +
+	"\ascreens\x18\b \x03(\v2\x13.novam.ai.v1.ScreenR\ascreens\x12\x18\n" +
+	"\afeature\x18\t \x01(\tR\afeature\"\x93\x02\n" +
 	"\rScreenContext\x12\x14\n" +
 	"\x05route\x18\x01 \x01(\tR\x05route\x12;\n" +
 	"\x05query\x18\x02 \x03(\v2%.novam.ai.v1.ScreenContext.QueryEntryR\x05query\x12\x1f\n" +
@@ -1852,13 +1873,14 @@ const file_novam_ai_v1_ai_service_proto_rawDesc = "" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12<\n" +
 	"\bmetadata\x18\x02 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\"-\n" +
 	"\x11SummarizeResponse\x12\x18\n" +
-	"\asummary\x18\x01 \x01(\tR\asummary\"\xed\x01\n" +
+	"\asummary\x18\x01 \x01(\tR\asummary\"\x87\x02\n" +
 	"\rAdviseRequest\x12\x16\n" +
 	"\x06prompt\x18\x01 \x01(\tR\x06prompt\x12<\n" +
 	"\bmetadata\x18\x02 \x01(\v2 .novam.common.v1.RequestMetadataR\bmetadata\x12*\n" +
 	"\x04tier\x18\x03 \x01(\x0e2\x16.novam.ai.v1.ModelTierR\x04tier\x12.\n" +
 	"\x05model\x18\x04 \x01(\v2\x18.novam.ai.v1.ModelChoiceR\x05model\x12*\n" +
-	"\x06images\x18\x05 \x03(\v2\x12.novam.ai.v1.ImageR\x06images\"8\n" +
+	"\x06images\x18\x05 \x03(\v2\x12.novam.ai.v1.ImageR\x06images\x12\x18\n" +
+	"\afeature\x18\x06 \x01(\tR\afeature\"8\n" +
 	"\x05Image\x12\x1b\n" +
 	"\tmime_type\x18\x01 \x01(\tR\bmimeType\x12\x12\n" +
 	"\x04data\x18\x02 \x01(\fR\x04data\"u\n" +
