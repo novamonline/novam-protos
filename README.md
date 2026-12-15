@@ -59,6 +59,8 @@ make lint       # buf lint
 make breaking   # buf breaking (against main)
 ```
 
+Run `make hooks` once in a checkout: before each commit that stages a `.proto`, the pre-commit hook (`.githooks/pre-commit`) runs `buf lint` and checks `buf format`, and reminds you to `make gen` when `gen/` isn't staged with it. `git commit --no-verify` skips it.
+
 ## Releasing
 
 ```bash
