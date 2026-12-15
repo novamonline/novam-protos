@@ -1,0 +1,17 @@
+#!/bin/sh
+# Before each commit that stages a .proto or buf's config: buf lint and buf format, as `make test` and CI's Buf CI run
+# them. They read the files on disk, so unstaged edits count too. Regenerating gen/ needs buf's remote plugins, so it's
+# only a reminder here; CI's check-gen fails when gen/ is behind. Turned on by `make hooks`; `git commit --no-verify`
+# skips this.
+git diff --cached --name-only --diff-filter=ACMR -- '*.proto' buf.yaml buf.lock | grep -q . || exit 0
+
+fail() {
+  echo; echo "pre-commit: $1 failed, so nothing was committed. Fix it and commit again (or commit with --no-verify)."
+  exit 1
+}
+buf lint || fail "buf lint"
+buf format -d --exit-code >/dev/null || { buf format -d; echo "(make format fixes these)"; fail "buf format"; }
+
+git diff --cached --name-only -- gen | grep -q . ||
+  echo "pre-commit: .proto files changed but gen/ didn't; run make gen and commit it, or CI's check-gen will fail."
+exit 0

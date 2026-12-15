@@ -1,7 +1,10 @@
-.PHONY: test test-unit test-integration test-e2e test-all gen lint format breaking check-gen release help
+.PHONY: hooks test test-unit test-integration test-e2e test-all gen lint format breaking check-gen release help
 
 gen: ## Regenerate gen/go and gen/ts from proto/
 	./scripts/gen.sh
+
+hooks: ## Turn on the git hooks in .githooks (pre-commit: buf lint and buf format on staged protos)
+	git config core.hooksPath .githooks
 
 lint: ## buf lint
 	buf lint
