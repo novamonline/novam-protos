@@ -25,6 +25,8 @@ jobs:
           token: ${{ secrets.BUF_TOKEN }}
           # Run push only when token is present (BSR publish)
           push: ${{ secrets.BUF_TOKEN != '' }}
+          # Deleting a branch archives its BSR label, which also needs the token.
+          archive: ${{ secrets.BUF_TOKEN != '' }}
   generated:
     name: gen/ is current
     runs-on: ubuntu-latest
