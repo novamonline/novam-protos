@@ -41,7 +41,7 @@ jobs:
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "The description already has its sections."
           fi
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.need.outputs.skip != 'true'
         with:
           ref: ${{ github.event.pull_request.head.sha }}
